@@ -1,0 +1,47 @@
+<th:block th:fragment="navbar(activePage)" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/springsecurity6">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" th:href="@{/}">
+                <img src="/img/utec-foods-logo.svg" alt="UTEC Foods" width="32" height="32" class="me-2 logo-badge">
+                <span>UTEC Foods</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" th:classappend="${activePage}=='home' ? ' active' : ''" th:href="@{/}">Inicio</a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAuthority('ESTUDIANTE')">
+                        <a class="nav-link" th:classappend="${activePage}=='mis-pedidos' ? ' active' : ''" th:href="@{/pedido/mis-pedidos}">Mis Pedidos</a>
+                    </li>
+                    <li class="nav-item" sec:authorize="hasAuthority('RESTAURANTE_ADMIN')">
+                        <a class="nav-link" th:classappend="${activePage}=='admin' ? ' active' : ''" th:href="@{/admin/dashboard}">Panel de Administración</a>
+                    </li>
+                    <!-- Enlaces redundantes removidos para admin: Gestionar Pedidos y Gestionar Menú -->
+                </ul>
+                <form class="d-flex me-3" th:action="@{/}" method="get">
+                    <input type="search" name="q" class="form-control form-control-sm me-2" placeholder="Buscar locales" th:value="${param.q}">
+                    <button class="btn btn-outline-light btn-sm" type="submit">Buscar</button>
+                </form>
+                <div class="d-flex align-items-center">
+                    <a class="btn btn-outline-light btn-sm me-2" th:href="@{/login}" sec:authorize="!isAuthenticated()">Iniciar sesión</a>
+                    <span class="navbar-text me-2" sec:authorize="isAuthenticated()" th:text="'Bienvenido, ' + ${#authentication.name}"></span>
+                    <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()" class="mb-0">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <style>
+        .logo-badge {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 2px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+    </style>
+</th:block>

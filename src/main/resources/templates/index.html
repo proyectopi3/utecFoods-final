@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="https://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UTEC Foods</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<!-- Reemplazo navbar por fragmento reutilizable -->
+<div th:replace="fragments/navbar :: navbar('home')"></div>
+
+    <div class="container mt-4">
+        <div class="jumbotron">
+            <h1 class="display-4">¡Bienvenido a UTEC Foods!</h1>
+            <p class="lead">La plataforma de pedidos de comida para la comunidad UTEC.</p>
+            <hr class="my-4">
+            <p>Explora los restaurantes disponibles y realiza tus pedidos de manera rápida y sencilla.</p>
+
+            <!-- Chips estilo PedidosYa, paleta celeste/negro/blanco -->
+            <div class="row g-3 mt-3">
+                <div class="col-auto"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/}" role="button">Restaurantes</a></div>
+                <div class="col-auto"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/?q=Minimarkets}" role="button">Minimarkets</a></div>
+                <div class="col-auto"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/promociones}" role="button">Promociones</a></div>
+            </div>
+            <style>
+                .chip-btn { padding: .5rem 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+                .chip-btn:hover { background-color: #f8f9fa; border-color: #00B4D8; color: #0a4a5f; }
+                .btn-primary { background-color: #00B4D8; border-color: #00B4D8; } /* celeste principal */
+                .badge.bg-info { background-color: #00B4D8 !important; }
+            </style>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <h2>Restaurantes Disponibles</h2>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-4 mb-3" th:each="resto : ${restaurantes}">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${resto.nombre}">Nombre del Restaurante</h5>
+                        <p class="card-text" th:text="${resto.direccion}">Dirección del restaurante</p>
+                        <a th:href="@{/restaurante/{id}(id=${resto.id})}" class="btn btn-primary">Ver Menú</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Reemplazo footer por fragmento reutilizable -->
+<div th:replace="fragments/footer :: footer"></div>
+
+<!-- Bootstrap JS para habilitar el navbar toggler -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

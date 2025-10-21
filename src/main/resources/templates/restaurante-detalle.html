@@ -1,0 +1,431 @@
+<!DOCTYPE html> 
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/springsecurity6"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title th:text="${restaurante.nombre}">Detalle del Restaurante</title> 
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"> 
+</head> 
+<body> 
+ 
+    <div th:replace="fragments/navbar :: navbar('restaurante')"></div> 
+ 
+    <div class="container mt-4"> 
+ 
+        <h1 th:text="${restaurante.nombre}">Nombre del Restaurante</h1> 
+        <p class="lead" th:text="${restaurante.direccion}">Dirección</p> 
+        <p><strong>Horario:</strong> <span th:text="${restaurante.horarioAtencion}">L-V 9-5</span></p> 
+        
+        <div class="mb-3">
+            <span class="badge bg-secondary">Puntuación del día: </span>
+            <span th:text="${#numbers.formatDecimal(puntuacionDiaRestaurante, 1, 1)} + ' / 5'">0.0 / 5</span>
+            <span class="badge bg-danger ms-2" th:if="${puntuacionDiaRestaurante} > 0 and ${puntuacionDiaRestaurante} <= 2">Advertencia: baja puntuación hoy</span>
+        </div>
+        <div id="map" style="height: 400px; width: 100%;" class="mb-4"></div> 
+ 
+        <hr> 
+ 
+        <!-- Chips de categorías SOLO para Piatto -->
+        <div class="d-flex align-items-center gap-2 mb-3 flex-wrap" th:if="${#strings.equalsIgnoreCase(restaurante.nombre, 'Piatto')}">
+            <span class="text-muted me-2">Filtrar por tipo:</span>
+            <a th:href="@{'/restaurante/' + ${restaurante.id}}"
+               class="btn btn-sm"
+               th:classappend="${categoriaActiva} == null ? 'btn-primary' : 'btn-outline-secondary'">Todos</a>
+            <a th:href="@{'/restaurante/' + ${restaurante.id} + '?categoria=ECONOMICO'}" class="btn btn-sm" th:classappend="${categoriaActiva} == 'ECONOMICO' ? 'btn-primary' : 'btn-outline-secondary'">Económico</a>
+            <a th:href="@{'/restaurante/' + ${restaurante.id} + '?categoria=ESTUDIANTIL_1'}" class="btn btn-sm" th:classappend="${categoriaActiva} == 'ESTUDIANTIL_1' ? 'btn-primary' : 'btn-outline-secondary'">Estudiantil 1</a>
+            <a th:href="@{'/restaurante/' + ${restaurante.id} + '?categoria=ESTUDIANTIL_2'}" class="btn btn-sm" th:classappend="${categoriaActiva} == 'ESTUDIANTIL_2' ? 'btn-primary' : 'btn-outline-secondary'">Estudiantil 2</a>
+            <a th:href="@{'/restaurante/' + ${restaurante.id} + '?categoria=EJECUTIVO'}" class="btn btn-sm" th:classappend="${categoriaActiva} == 'EJECUTIVO' ? 'btn-primary' : 'btn-outline-secondary'">Ejecutivo</a>
+            <a th:href="@{'/restaurante/' + ${restaurante.id} + '?categoria=SALUDABLE'}" class="btn btn-sm" th:classappend="${categoriaActiva} == 'SALUDABLE' ? 'btn-primary' : 'btn-outline-secondary'">Saludable</a>
+        </div>
+
+        <!-- Menú del Día (SOLO para no-Piatto) -->
+        <div th:unless="${#strings.equalsIgnoreCase(restaurante.nombre, 'Piatto')}">
+            <h2>Menú del Día</h2>
+            <p class="text-muted">4–5 opciones a precio único (S/ 11–12).</p>
+            <div class="row">
+                <!-- Menú del día: precio <= 12 -->
+                <div class="col-md-6 mb-3" th:each="plato : ${platos}" th:if="${plato.precio} <= 12">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title" th:text="${plato.nombre}">Opción del Menú</h5>
+                            <p class="card-text" th:text="${plato.descripcion}">Descripción del plato...</p>
+                            <p class="card-text"><strong>Precio: S/ </strong> <span th:text="${plato.precio}">12.00</span></p>
+                            <p class="card-text">
+                                <strong>Puntuación de hoy: </strong>
+                                <span th:text="${promedioHoyPorPlato[plato.id]} != null ? #numbers.formatDecimal(promedioHoyPorPlato[plato.id], 1, 1) : 'Sin datos'">0.0</span>
+                                <span>/ 5</span>
+                                <span class="text-danger ms-2" th:if="${promedioHoyPorPlato[plato.id]} != null and ${promedioHoyPorPlato[plato.id]} <= 2">Evita este menú hoy</span>
+                            </p>
+                            <div sec:authorize="hasAuthority('ESTUDIANTE')">
+                                <div th:if="${plato.stockDisponible > 0}">
+                                    <p class="card-text text-success">Disponible (<span th:text="${plato.stockDisponible}">15</span> unidades)</p>
+                                    <a th:href="@{/checkout/iniciar/{id}(id=${plato.id})}" class="btn btn-success">Reservar</a>
+                                </div>
+                                <!-- Formulario de opinión por plato -->
+                                <form th:action="@{/review/crear/plato/{platoId}(platoId=${plato.id})}" method="POST" class="mt-2">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-auto">
+                                            <label class="col-form-label">Puntaje</label>
+                                        </div>
+                                        <div class="col-auto">
+                                            <select class="form-select form-select-sm" name="puntaje" required>
+                                                <option value="5">5</option>
+                                                <option value="4">4</option>
+                                                <option value="3">3</option>
+                                                <option value="2">2</option>
+                                                <option value="1">1</option>
+                                            </select>
+                                        </div>
+                                        <div class="col">
+                                            <input type="text" name="comentario" class="form-control form-control-sm" placeholder="Comenta tu experiencia" required />
+                                        </div>
+                                        <div class="col-auto">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Opinar</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            <div th:if="${plato.stockDisponible <= 0}">
+                                <p class="card-text text-danger">Agotado</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12" th:if="${#lists.isEmpty(platos)}">
+                    <div class="alert alert-warning">Este restaurante aún no ha subido su menú.</div>
+                </div>
+            </div>
+
+            <!-- Platos a la Carta (no-Piatto) -->
+            <hr class="my-4">
+            <h2>Platos a la Carta</h2>
+            <p class="text-muted">Platos fuera del menú (S/ 15–17 o más).</p>
+            <div class="row">
+                <!-- Carta: precio >= 15 -->
+                <div class="col-md-6 mb-3" th:each="plato : ${platos}" th:if="${plato.precio} >= 15">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title" th:text="${plato.nombre}">Plato a la Carta</h5>
+                            <p class="card-text" th:text="${plato.descripcion}">Descripción del plato...</p>
+                            <p class="card-text"><strong>Precio: S/ </strong> <span th:text="${plato.precio}">16.00</span></p>
+                            <p class="card-text">
+                                <strong>Puntuación de hoy: </strong>
+                                <span th:text="${promedioHoyPorPlato[plato.id]} != null ? #numbers.formatDecimal(promedioHoyPorPlato[plato.id], 1, 1) : 'Sin datos'">0.0</span>
+                                <span>/ 5</span>
+                                <span class="text-danger ms-2" th:if="${promedioHoyPorPlato[plato.id]} != null and ${promedioHoyPorPlato[plato.id]} <= 2">Evita este plato hoy</span>
+                            </p>
+                            <div sec:authorize="hasAuthority('ESTUDIANTE')">
+                                <div th:if="${plato.stockDisponible > 0}">
+                                    <p class="card-text text-success">Disponible (<span th:text="${plato.stockDisponible}">15</span> unidades)</p>
+                                    <a th:href="@{/checkout/iniciar/{id}(id=${plato.id})}" class="btn btn-success">Reservar</a>
+                                </div>
+                                <!-- Formulario de opinión por plato -->
+                                <form th:action="@{/review/crear/plato/{platoId}(platoId=${plato.id})}" method="POST" class="mt-2">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-auto">
+                                            <label class="col-form-label">Puntaje</label>
+                                        </div>
+                                        <div class="col-auto">
+                                            <select class="form-select form-select-sm" name="puntaje" required>
+                                                <option value="5">5</option>
+                                                <option value="4">4</option>
+                                                <option value="3">3</option>
+                                                <option value="2">2</option>
+                                                <option value="1">1</option>
+                                            </select>
+                                        </div>
+                                        <div class="col">
+                                            <input type="text" name="comentario" class="form-control form-control-sm" placeholder="Comenta tu experiencia" required />
+                                        </div>
+                                        <div class="col-auto">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Opinar</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            <div th:if="${plato.stockDisponible <= 0}">
+                                <p class="card-text text-danger">Agotado</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú segmentado por tipo (SOLO para Piatto) -->
+        <div th:if="${#strings.equalsIgnoreCase(restaurante.nombre, 'Piatto')}">
+            <hr class="my-4">
+            <h2>Menú segmentado por tipo</h2>
+
+            <!-- Económico -->
+            <h3 class="mt-3">Económico</h3>
+            <div class="row">
+                <div class="col-md-6 mb-3" th:each="plato : ${platos}" th:if="${plato.categoria} == T(com.utec.foodapp.model.CategoriaPlato).ECONOMICO">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title" th:text="${plato.nombre}">Plato</h5>
+                            <span class="badge bg-info text-dark ms-1">ECONÓMICO</span>
+                            <p class="card-text" th:text="${plato.descripcion}">Descripción</p>
+                            <p class="card-text"><strong>Precio: S/ </strong> <span th:text="${plato.precio}">0.00</span></p>
+                            <p class="card-text">
+                                <strong>Puntuación de hoy: </strong>
+                                <span th:text="${promedioHoyPorPlato[plato.id]} != null ? #numbers.formatDecimal(promedioHoyPorPlato[plato.id], 1, 1) : 'Sin datos'">0.0</span>
+                                <span>/ 5</span>
+                                <span class="text-danger ms-2" th:if="${promedioHoyPorPlato[plato.id]} != null and ${promedioHoyPorPlato[plato.id]} <= 2">Evita este menú hoy</span>
+                            </p>
+                            <div sec:authorize="hasAuthority('ESTUDIANTE')">
+                                <form th:action="@{/review/crear/plato/{platoId}(platoId=${plato.id})}" method="POST" class="mt-2">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-auto">
+                                            <label class="col-form-label">Puntaje</label>
+                                        </div>
+                                        <div class="col-auto">
+                                            <select class="form-select form-select-sm" name="puntaje" required>
+                                                <option value="5">5</option>
+                                                <option value="4">4</option>
+                                                <option value="3">3</option>
+                                                <option value="2">2</option>
+                                                <option value="1">1</option>
+                                            </select>
+                                        </div>
+                                        <div class="col">
+                                            <input type="text" name="comentario" class="form-control form-control-sm" placeholder="Comenta tu experiencia" required />
+                                        </div>
+                                        <div class="col-auto">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Opinar</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estudiantil 1 -->
+            <h3 class="mt-3">Estudiantil 1</h3>
+            <div class="row">
+                <div class="col-md-6 mb-3" th:each="plato : ${platos}" th:if="${plato.categoria} == T(com.utec.foodapp.model.CategoriaPlato).ESTUDIANTIL_1">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title" th:text="${plato.nombre}">Plato</h5>
+                            <span class="badge bg-info text-dark ms-1">ESTUDIANTIL 1</span>
+                            <p class="card-text" th:text="${plato.descripcion}">Descripción</p>
+                            <p class="card-text"><strong>Precio: S/ </strong> <span th:text="${plato.precio}">0.00</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estudiantil 2 -->
+            <h3 class="mt-3">Estudiantil 2</h3>
+            <div class="row">
+                <div class="col-md-6 mb-3" th:each="plato : ${platos}" th:if="${plato.categoria} == T(com.utec.foodapp.model.CategoriaPlato).ESTUDIANTIL_2">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title" th:text="${plato.nombre}">Plato</h5>
+                            <span class="badge bg-info text-dark ms-1">ESTUDIANTIL 2</span>
+                            <p class="card-text" th:text="${plato.descripcion}">Descripción</p>
+                            <p class="card-text"><strong>Precio: S/ </strong> <span th:text="${plato.precio}">0.00</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ejecutivo -->
+            <h3 class="mt-3">Ejecutivo</h3>
+            <div class="row">
+                <div class="col-md-6 mb-3" th:each="plato : ${platos}" th:if="${plato.categoria} == T(com.utec.foodapp.model.CategoriaPlato).EJECUTIVO">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title" th:text="${plato.nombre}">Plato</h5>
+                            <span class="badge bg-info text-dark ms-1">EJECUTIVO</span>
+                            <p class="card-text" th:text="${plato.descripcion}">Descripción</p>
+                            <p class="card-text"><strong>Precio: S/ </strong> <span th:text="${plato.precio}">0.00</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Saludable -->
+            <h3 class="mt-3">Saludable</h3>
+            <div class="row">
+                <div class="col-md-6 mb-3" th:each="plato : ${platos}" th:if="${plato.categoria} == T(com.utec.foodapp.model.CategoriaPlato).SALUDABLE">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title" th:text="${plato.nombre}">Plato</h5>
+                            <span class="badge bg-info text-dark ms-1">SALUDABLE</span>
+                            <p class="card-text" th:text="${plato.descripcion}">Descripción</p>
+                            <p class="card-text"><strong>Precio: S/ </strong> <span th:text="${plato.precio}">0.00</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Platos a la carta (Piatto) -->
+            <div th:if="${#strings.equalsIgnoreCase(restaurante.nombre, 'Piatto')}">
+                <hr class="my-4">
+                <h2>Platos a la Carta</h2>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card"><div class="card-body"><h5 class="card-title">Bruschetta clásica</h5><p class="card-text">Pan tostado con tomate, albahaca y aceite de oliva.</p><p class="card-text"><strong>Precio: S/</strong> 18.00</p></div></div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card"><div class="card-body"><h5 class="card-title">Risotto de setas</h5><p class="card-text">Arroz cremoso con hongos, parmesano y mantequilla.</p><p class="card-text"><strong>Precio: S/</strong> 32.00</p></div></div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card"><div class="card-body"><h5 class="card-title">Lasagna boloñesa</h5><p class="card-text">Capas de pasta con ragú de carne y bechamel.</p><p class="card-text"><strong>Precio: S/</strong> 29.00</p></div></div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card"><div class="card-body"><h5 class="card-title">Pizza Margherita</h5><p class="card-text">Tomate, mozzarella fresca y hojas de albahaca.</p><p class="card-text"><strong>Precio: S/</strong> 24.00</p></div></div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card"><div class="card-body"><h5 class="card-title">Tiramisú</h5><p class="card-text">Postre italiano con mascarpone y café.</p><p class="card-text"><strong>Precio: S/</strong> 16.00</p></div></div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card"><div class="card-body"><h5 class="card-title">Panna Cotta</h5><p class="card-text">Crema cocida acompañada de coulis de frutos rojos.</p><p class="card-text"><strong>Precio: S/</strong> 15.00</p></div></div>
+                    </div>
+                </div>
+                <p class="text-muted">Esta sección diferencia la carta fija del menú del día segmentado.</p>
+            </div>
+        </div>
+
+        <!-- Sección de Opiniones -->
+        <hr class="my-4">
+        <h2>Opiniones de los Clientes</h2>
+
+        <!-- Mostrar las reviews existentes -->
+        <div th:if="${not #lists.isEmpty(reviews)}">
+            <div class="card mb-3" th:each="review : ${reviews}">
+                <div class="card-body">
+                    <h5 class="card-title" th:text="${review.usuario.email}">usuario@email.com</h5>
+                    <p class="card-text">
+                        <strong>Puntaje: </strong>
+                        <span th:text="${review.puntaje}">5</span> / 5
+                    </p>
+                    <p class="card-text" th:text="${review.comentario}">Este es un comentario de ejemplo.</p>
+                </div>
+            </div>
+        </div>
+        <div th:if="${#lists.isEmpty(reviews)}" class="alert alert-info">
+            Este restaurante aún no tiene opiniones. ¡Sé el primero!
+        </div>
+
+        <!-- Formulario para dejar una nueva opinión (SOLO PARA ESTUDIANTES) -->
+        <div sec:authorize="hasAuthority('ESTUDIANTE')" class="card mt-4">
+            <div class="card-header">
+                Deja tu opinión
+            </div>
+            <div class="card-body">
+                <form th:action="@{/review/crear/{id}(id=${restaurante.id})}" method="POST">
+                    <div class="mb-3">
+                        <label for="puntaje" class="form-label">Puntaje</label>
+                        <select class="form-select" id="puntaje" name="puntaje" required>
+                            <option value="5">5 - Excelente</option>
+                            <option value="4">4 - Muy Bueno</option>
+                            <option value="3">3 - Bueno</option>
+                            <option value="2">2 - Regular</option>
+                            <option value="1">1 - Malo</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="comentario" class="form-label">Comentario</label>
+                        <textarea class="form-control" id="comentario" name="comentario" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Enviar Opinión</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <div th:replace="fragments/footer :: footer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const latitud = /*[[${restaurante.latitud}]]*/ null;
+        const longitud = /*[[${restaurante.longitud}]]*/ null;
+        const nombreRestaurante = /*[[${restaurante.nombre}]]*/ "Restaurante";
+        const direccion = /*[[${restaurante.direccion}]]*/ 'Av. Paseo de la República 6500, Barranco';
+        /*]]*/
+
+        function showMapIframe() {
+            var container = document.getElementById('map');
+            if (!container) return;
+            var iframe = document.createElement('iframe');
+            iframe.style.width = '100%';
+            iframe.style.height = '100%';
+            iframe.style.border = '0';
+            var q = direccion || 'Av. Paseo de la República 6500, Barranco, Lima';
+            iframe.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&output=embed';
+            container.innerHTML = '';
+            container.appendChild(iframe);
+        }
+        window.gm_authFailure = function() {
+            console.warn('Google Maps auth failure: mostrando fallback.');
+            showMapIframe();
+        };
+
+        function initMap() {
+            try {
+                // Centro inicial cercano a Barranco (fallback)
+                const fallbackUbicacion = { lat: -12.129, lng: -77.022 };
+                const map = new google.maps.Map(document.getElementById('map'), {
+                    zoom: 16,
+                    center: fallbackUbicacion,
+                });
+                const marker = new google.maps.Marker({
+                    map: map,
+                    title: nombreRestaurante
+                });
+
+                const coordIsValid = typeof latitud === 'number' && typeof longitud === 'number' && !isNaN(latitud) && !isNaN(longitud);
+                if (coordIsValid) {
+                    const ubicacion = { lat: latitud, lng: longitud };
+                    map.setCenter(ubicacion);
+                    marker.setPosition(ubicacion);
+                } else {
+                    const geocoder = new google.maps.Geocoder();
+                    geocoder.geocode({ address: direccion || 'Av. Paseo de la República 6500, Barranco, Lima' }, (results, status) => {
+                        if (status === 'OK' && results[0]) {
+                            const ubicacion = results[0].geometry.location;
+                            map.setCenter(ubicacion);
+                            marker.setPosition(ubicacion);
+                        } else {
+                            map.setCenter(fallbackUbicacion);
+                            marker.setPosition(fallbackUbicacion);
+                            console.warn('Geocoder falló:', status);
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error('Error inicializando Google Maps:', e);
+                showMapIframe();
+            }
+        }
+    </script>
+
+    <!-- Fallback sin API key: inserta iframe si Google Maps no carga -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var apiKey = /*[[${@environment.getProperty('google.maps.apiKey')}]]*/ '';
+        var isPlaceholder = !apiKey || apiKey === 'REEMPLAZA_CON_TU_API_KEY';
+        var delayMs = isPlaceholder ? 0 : 1500;
+        setTimeout(function() {
+            if (isPlaceholder || !window.google || !window.google.maps) {
+                showMapIframe();
+                console.warn('Google Maps API no cargó o falta API key. Mostrando fallback con iframe.');
+            }
+        }, delayMs);
+        /*]]*/
+    </script>
+
+    <!-- Carga de Maps API con clave configurable (application.properties: google.maps.apiKey) -->
+    <script async defer th:src="@{'https://maps.googleapis.com/maps/api/js?key=' + ${@environment.getProperty('google.maps.apiKey')} + '&callback=initMap'}"></script> 
+ 
+</body> 
+</html>
