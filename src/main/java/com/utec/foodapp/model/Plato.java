@@ -32,6 +32,15 @@ public class Plato {
     @Column(name = "categoria")
     private CategoriaPlato categoria;
 
+    // Indica si el plato pertenece al menú semanal
+    @Column(name = "menu_semanal")
+    private Boolean menuSemanal = false;
+
+    // Día del menú semanal (si aplica)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "dia_semana")
+    private DiaSemana diaSemana;
+
     @ManyToOne
     @JoinColumn(name = "restaurante_id", nullable = false)
     private Restaurante restaurante;

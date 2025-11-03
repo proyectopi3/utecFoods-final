@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/springsecurity6">
+<html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -40,7 +40,6 @@
                         <div class="tab-content" id="pills-tabContent">
                             <div class="tab-pane fade show active" id="pills-card" role="tabpanel" aria-labelledby="pills-card-tab">
                                 <form th:action="@{/pedido/reservar/{platoId}(platoId=${plato.id})}" method="post">
-                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                                     <div class="mb-3">
                                         <label for="tarjeta" class="form-label">Número de Tarjeta (Mock)</label>
                                         <input type="text" class="form-control" id="tarjeta" value="4242 4242 4242 4242" readonly>
@@ -78,7 +77,6 @@
                                         <label for="yapeCodigoIngresado" class="form-label">Ingresa el código de confirmación</label>
                                         <input type="text" class="form-control" id="yapeCodigoIngresado" placeholder="Ej. 123456">
                                     </div>
-                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                                     <div class="d-grid">
                                         <button type="submit" class="btn btn-success">Pagar</button>
                                     </div>

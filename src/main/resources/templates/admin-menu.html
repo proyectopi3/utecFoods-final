@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/springsecurity6">
+<html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,10 +13,19 @@
     <div class="container mt-4">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h1>Menú de <span th:text="${restaurante.nombre}">Restaurante</span></h1>
-            <a th:href="@{/admin/menu/nuevo}" class="btn btn-primary">
-                <i class="bi bi-plus-circle"></i> Añadir Nuevo Plato
-            </a>
+            <div class="btn-group">
+                <a th:href="@{/admin/menu/nuevo}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Añadir Nuevo Plato
+                </a>
+                <form th:action="@{/admin/menu/semana/reset}" method="post" class="d-inline ms-2">
+                    <button type="submit" class="btn btn-outline-danger" title="Eliminar todos los platos de Menú Semanal">
+                        Borrar Menú Semanal
+                    </button>
+                </form>
+            </div>
         </div>
+        
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
         
         <div class="card">
             <div class="card-header bg-primary text-white">
@@ -33,22 +42,24 @@
                             <th>Nombre</th>
                             <th>Descripción</th>
                             <th>Precio</th>
-                            <th>Stock</th>
+                            <th>Categoría</th>
+                            <th>Menú semanal</th>
+                            <th>Día</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:each="plato : ${platos}">
-                            <td th:text="${plato.nombre}">Nombre del plato</td>
-                            <td th:text="${plato.descripcion}">Descripción del plato</td>
-                            <td th:text="${'S/ ' + plato.precio}">S/ 15.00</td>
-                            <td th:text="${plato.stockDisponible}">10</td>
+                            <td th:text="${plato.nombre}">Nombre</td>
+                            <td th:text="${plato.descripcion}">Descripción</td>
+                            <td>S/ <span th:text="${plato.precio}">0.00</span></td>
+                            <td th:text="${plato.categoria}">Categoría</td>
                             <td>
-                                <a th:href="@{/admin/menu/editar/{id}(id=${plato.id})}" class="btn btn-sm btn-warning">Editar</a>
-                                <form th:action="@{/admin/menu/eliminar/{id}(id=${plato.id})}" method="post" class="d-inline">
-                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar este plato?');">Eliminar</button>
-                                </form>
+                                <span th:text="${plato.menuSemanal} ? 'Sí' : 'No'">No</span>
+                            </td>
+                            <td th:text="${plato.diaSemana}">-</td>
+                            <td>
+                                <a th:href="@{/admin/menu/editar/{id}(id=${plato.id})}" class="btn btn-sm btn-secondary">Editar</a>
                             </td>
                         </tr>
                     </tbody>
@@ -56,8 +67,6 @@
             </div>
         </div>
     </div>
-
-    <div th:replace="fragments/footer :: footer"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>

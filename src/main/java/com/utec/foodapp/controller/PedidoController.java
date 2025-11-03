@@ -6,9 +6,9 @@ import com.utec.foodapp.repository.PedidoRepository;
 import com.utec.foodapp.repository.UsuarioRepository;
 import com.utec.foodapp.repository.PlatoRepository;
 import com.utec.foodapp.service.PedidoService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,17 +39,21 @@ public class PedidoController {
      * Método para crear una reserva de un plato
      */
     @PostMapping("/reservar/{platoId}")
-    public String crearReserva(@PathVariable Long platoId, 
-                              @AuthenticationPrincipal UserDetails userDetails,
-                              RedirectAttributes redirectAttributes) {
+    public String crearReserva(@PathVariable Long platoId,
+                               RedirectAttributes redirectAttributes,
+                               HttpSession session) {
         try {
-            // Llamar al servicio para crear el pedido
-            pedidoService.crearPedido(platoId, userDetails.getUsername());
+            Object usuarioEmailObj = session.getAttribute("usuarioEmail");
+            if (usuarioEmailObj == null) {
+                // No autenticado: enviar a login y volver al checkout del plato
+                return "redirect:/login?redirect=/checkout/iniciar/" + platoId;
+            }
+            String usuarioEmail = usuarioEmailObj.toString();
+            pedidoService.crearPedido(platoId, usuarioEmail);
             redirectAttributes.addFlashAttribute("mensaje", "Reserva realizada con éxito");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Error al realizar la reserva: " + e.getMessage());
         }
-        
         return "redirect:/pedido/mis-pedidos";
     }
     
@@ -57,14 +61,20 @@ public class PedidoController {
      * Método para ver los pedidos del usuario actual
      */
     @GetMapping("/mis-pedidos")
-    public String verMisPedidos(Model model, @AuthenticationPrincipal UserDetails userDetails) {
-        // Buscar el usuario por email
-        usuarioRepository.findByEmail(userDetails.getUsername()).ifPresent(usuario -> {
-            // Buscar los pedidos del usuario
-            List<Pedido> pedidos = pedidoRepository.findByUsuario(usuario);
+    public String verMisPedidos(Model model, HttpSession session) {
+        Object usuarioIdObj = session.getAttribute("usuarioId");
+        if (usuarioIdObj == null) {
+            return "redirect:/login?redirect=/pedido/mis-pedidos";
+        }
+        Long usuarioId = (usuarioIdObj instanceof Long) ? (Long) usuarioIdObj : Long.valueOf(usuarioIdObj.toString());
+        var usuarioOpt = usuarioRepository.findById(usuarioId);
+        if (usuarioOpt.isPresent()) {
+            List<Pedido> pedidos = pedidoRepository.findByUsuario(usuarioOpt.get());
             model.addAttribute("pedidos", pedidos);
-        });
-        
+        } else {
+            model.addAttribute("pedidos", java.util.Collections.emptyList());
+            model.addAttribute("error", "Usuario de sesión no encontrado");
+        }
         return "mis-pedidos";
     }
     

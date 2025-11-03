@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="https://www.thymeleaf.org/thymeleaf-extras-springsecurity6">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -43,7 +43,8 @@
                     <div class="card-body">
                         <h5 class="card-title" th:text="${resto.nombre}">Nombre del Restaurante</h5>
                         <p class="card-text" th:text="${resto.direccion}">Dirección del restaurante</p>
-                        <a th:href="@{/restaurante/{id}(id=${resto.id})}" class="btn btn-primary">Ver Menú</a>
+                        <!-- Enlace actualizado para anclar directamente a la sección de menú -->
+                        <a th:href="@{'/restaurante/' + ${resto.id} + '#menu'}" class="btn btn-primary">Ver Menú</a>
                     </div>
                 </div>
             </div>

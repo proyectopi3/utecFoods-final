@@ -12,4 +12,5 @@ public interface RestauranteRepository extends JpaRepository<Restaurante, Long> 
     Optional<Restaurante> findByAdmin(Usuario admin);
     java.util.List<Restaurante> findByNombreContainingIgnoreCase(String nombre);
     java.util.List<Restaurante> findByNombreContainingIgnoreCaseOrNombreContainingIgnoreCase(String nombre1, String nombre2);
+    Optional<Restaurante> findByNombreIgnoreCase(String nombre);
 }

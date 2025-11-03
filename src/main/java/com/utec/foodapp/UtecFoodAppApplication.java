@@ -9,7 +9,6 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @SpringBootApplication
 public class UtecFoodAppApplication {
@@ -23,22 +22,21 @@ public class UtecFoodAppApplication {
                                    RestauranteRepository restauranteRepository,
                                    com.utec.foodapp.repository.PlatoRepository platoRepository,
                                    com.utec.foodapp.repository.PedidoRepository pedidoRepository,
-                                   com.utec.foodapp.repository.PedidoItemRepository pedidoItemRepository,
-                                   PasswordEncoder passwordEncoder) {
+                                   com.utec.foodapp.repository.PedidoItemRepository pedidoItemRepository) {
         return args -> {
             if (usuarioRepository.count() == 0) {
                 
                 // 1. Crear SUPER_ADMIN (Admin de la plataforma) 
                 Usuario superAdmin = new Usuario(); 
                 superAdmin.setEmail("superadmin@utec.edu.pe"); 
-                superAdmin.setPassword(passwordEncoder.encode("superadmin")); 
+                superAdmin.setPassword("superadmin"); 
                 superAdmin.setRol(RolUsuario.SUPER_ADMIN); 
                 usuarioRepository.save(superAdmin); 
 
                 // 2. Crear ADMIN de RESTAURANTE 
                 Usuario adminResto = new Usuario(); 
                 adminResto.setEmail("admin@utec.edu.pe"); 
-                adminResto.setPassword(passwordEncoder.encode("admin")); 
+                adminResto.setPassword("admin"); 
                 adminResto.setRol(RolUsuario.RESTAURANTE_ADMIN); 
                 usuarioRepository.save(adminResto); // Guardar el usuario primero 
 
@@ -55,14 +53,14 @@ public class UtecFoodAppApplication {
                 // 4. Crear ESTUDIANTE 
                 Usuario estudiante = new Usuario(); 
                 estudiante.setEmail("alumno@utec.edu.pe"); 
-                estudiante.setPassword(passwordEncoder.encode("alumno")); 
+                estudiante.setPassword("alumno"); 
                 estudiante.setRol(RolUsuario.ESTUDIANTE); 
                 usuarioRepository.save(estudiante); 
                 
                 // ---- Mock: El Hornero ----
                 Usuario adminHornero = new Usuario(); 
                 adminHornero.setEmail("admin.hornero@utec.edu.pe"); 
-                adminHornero.setPassword(passwordEncoder.encode("admin")); 
+                adminHornero.setPassword("admin"); 
                 adminHornero.setRol(RolUsuario.RESTAURANTE_ADMIN); 
                 usuarioRepository.save(adminHornero);
 
@@ -95,7 +93,7 @@ public class UtecFoodAppApplication {
                 // ---- Mock: Otto Grill ----
                 Usuario adminOtto = new Usuario(); 
                 adminOtto.setEmail("admin.otto@utec.edu.pe"); 
-                adminOtto.setPassword(passwordEncoder.encode("admin")); 
+                adminOtto.setPassword("admin"); 
                 adminOtto.setRol(RolUsuario.RESTAURANTE_ADMIN); 
                 usuarioRepository.save(adminOtto);
 
@@ -119,7 +117,7 @@ public class UtecFoodAppApplication {
                 // ---- Mock: Supermarket UTEC ----
                 Usuario adminSuper = new Usuario(); 
                 adminSuper.setEmail("admin.supermarket@utec.edu.pe"); 
-                adminSuper.setPassword(passwordEncoder.encode("admin")); 
+                adminSuper.setPassword("admin"); 
                 adminSuper.setRol(RolUsuario.RESTAURANTE_ADMIN); 
                 usuarioRepository.save(adminSuper);
 
@@ -154,14 +152,14 @@ public class UtecFoodAppApplication {
                 Usuario adminTambo = usuarioRepository.findByEmail("admin.tambo@utec.edu.pe").orElseGet(() -> {
                     Usuario u = new Usuario();
                     u.setEmail("admin.tambo@utec.edu.pe");
-                    u.setPassword(passwordEncoder.encode("tambo123"));
+                    u.setPassword("tambo123");
                     u.setRol(RolUsuario.RESTAURANTE_ADMIN);
                     return usuarioRepository.save(u);
                 });
 
                 Restaurante tambo = new Restaurante(); 
                 tambo.setNombre("Tambo"); 
-                tambo.setDireccion("Av. UTEC 101, Barranco"); 
+                tambo.setDireccion("Av. Almte. Miguel Grau 1604, Barranco"); 
                 tambo.setHorarioAtencion("L-D 7am - 10pm"); 
                 tambo.setLatitud(-12.129); 
                 tambo.setLongitud(-77.022); 
@@ -189,7 +187,7 @@ public class UtecFoodAppApplication {
                 Usuario adminOxxo = usuarioRepository.findByEmail("admin.oxxo@utec.edu.pe").orElseGet(() -> {
                     Usuario u = new Usuario();
                     u.setEmail("admin.oxxo@utec.edu.pe");
-                    u.setPassword(passwordEncoder.encode("oxxo123"));
+                    u.setPassword("oxxo123");
                     u.setRol(RolUsuario.RESTAURANTE_ADMIN);
                     return usuarioRepository.save(u);
                 });
@@ -224,7 +222,7 @@ public class UtecFoodAppApplication {
                 Usuario adminDon = usuarioRepository.findByEmail("admin.donmario@utec.edu.pe").orElseGet(() -> {
                     Usuario u = new Usuario();
                     u.setEmail("admin.donmario@utec.edu.pe");
-                    u.setPassword(passwordEncoder.encode("donmario123"));
+                    u.setPassword("donmario123");
                     u.setRol(RolUsuario.RESTAURANTE_ADMIN);
                     return usuarioRepository.save(u);
                 });
@@ -259,7 +257,7 @@ public class UtecFoodAppApplication {
                 Usuario adminPiatto = usuarioRepository.findByEmail("admin.piatto@utec.edu.pe").orElseGet(() -> {
                     Usuario u = new Usuario();
                     u.setEmail("admin.piatto@utec.edu.pe");
-                    u.setPassword(passwordEncoder.encode("piatto123"));
+                    u.setPassword("piatto123");
                     u.setRol(RolUsuario.RESTAURANTE_ADMIN);
                     return usuarioRepository.save(u);
                 });
@@ -291,14 +289,18 @@ public class UtecFoodAppApplication {
                         .map(com.utec.foodapp.model.Plato::getNombre)
                         .collect(java.util.stream.Collectors.toSet());
 
-                // Catálogo básico de almuerzos
+                // Catálogo básico de almuerzos (se agregan platos clásicos que teníamos antes)
                 java.util.List<java.util.Map<String, Object>> almuerzos = java.util.List.of(
                         java.util.Map.of("n","Arroz con Pollo","d","Arroz con pollo y ensalada","p",14.00,"s",25),
                         java.util.Map.of("n","Ají de Gallina","d","Ají de gallina con papa y arroz","p",16.00,"s",25),
                         java.util.Map.of("n","Chaufa de Pollo","d","Arroz chaufa clásico","p",15.00,"s",30),
                         java.util.Map.of("n","Ceviche Clásico","d","Ceviche de pescado con camote y cancha","p",25.00,"s",20),
                         java.util.Map.of("n","Lentejas con Seco","d","Lentejas con seco de res","p",14.50,"s",20),
-                        java.util.Map.of("n","Pollo a la Brasa 1/4","d","Con papas y ensalada","p",22.00,"s",30)
+                        java.util.Map.of("n","Pollo a la Brasa 1/4","d","Con papas y ensalada","p",22.00,"s",30),
+                        // Restaurados
+                        java.util.Map.of("n","Seco de carne con frejoles","d","Seco de carne con frejoles y arroz","p",12.00,"s",30),
+                        java.util.Map.of("n","Estofado de pollo","d","Estofado de pollo con arroz y papa","p",12.00,"s",30),
+                        java.util.Map.of("n","Papa a la Huancaína","d","Entrada tradicional peruana","p",8.00,"s",40)
                 );
 
                 for (java.util.Map<String,Object> item : almuerzos) {
@@ -330,6 +332,12 @@ public class UtecFoodAppApplication {
                         pl.setCategoria(com.utec.foodapp.model.CategoriaPlato.EJECUTIVO);
                     } else if ("Ceviche Clásico".equalsIgnoreCase(n)) {
                         pl.setCategoria(com.utec.foodapp.model.CategoriaPlato.SALUDABLE);
+                    } else if ("Seco de carne con frejoles".equalsIgnoreCase(n)) {
+                        pl.setCategoria(com.utec.foodapp.model.CategoriaPlato.ESTUDIANTIL_1);
+                    } else if ("Estofado de pollo".equalsIgnoreCase(n)) {
+                        pl.setCategoria(com.utec.foodapp.model.CategoriaPlato.ESTUDIANTIL_1);
+                    } else if ("Papa a la Huancaína".equalsIgnoreCase(n)) {
+                        pl.setCategoria(com.utec.foodapp.model.CategoriaPlato.ECONOMICO);
                     } else if ("Pasta Alfredo".equalsIgnoreCase(n)) {
                         pl.setCategoria(com.utec.foodapp.model.CategoriaPlato.ESTUDIANTIL_2);
                     }
@@ -402,7 +410,7 @@ public class UtecFoodAppApplication {
                             System.out.println("[Seed] Email ya en uso para " + r.getNombre() + ": " + newEmail + ", se omite cambio.");
                         }
                     }
-                    admin.setPassword(passwordEncoder.encode("admin-" + slug + "-2025"));
+                    admin.setPassword("admin-" + slug + "-2025");
                     usuarioRepository.save(admin);
                 }
             }

@@ -26,9 +26,13 @@ public class WebSecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/", "/login", "/promociones", "/restaurante/**", "/css/**", "/js/**", "/images/**").permitAll()
+                // Público: home, login, promociones, detalle de restaurante y recursos estáticos
+                .requestMatchers("/", "/login", "/promociones", "/restaurante/**", "/css/**", "/js/**", "/images/**", "/img/**", "/favicon.ico").permitAll()
+                // Admin: panel y gestión
                 .requestMatchers("/admin/**").hasAuthority("RESTAURANTE_ADMIN")
+                // Estudiante: pedidos y checkout (reservas)
                 .requestMatchers("/mis-pedidos/**", "/pedido/**", "/checkout/**").hasAuthority("ESTUDIANTE")
+                // El resto requiere autenticación
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
