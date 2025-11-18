@@ -9,6 +9,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.annotation.Order;
 
 @SpringBootApplication
 public class UtecFoodAppApplication {
@@ -18,6 +19,7 @@ public class UtecFoodAppApplication {
     }
 
     @Bean
+    @Order(100)
     public CommandLineRunner initData(UsuarioRepository usuarioRepository, 
                                    RestauranteRepository restauranteRepository,
                                    com.utec.foodapp.repository.PlatoRepository platoRepository,
@@ -128,6 +130,7 @@ public class UtecFoodAppApplication {
                 market.setLatitud(-12.129); 
                 market.setLongitud(-77.022); 
                 market.setAdmin(adminSuper); 
+                market.setTipo(com.utec.foodapp.model.TipoRestaurante.RESTAURANTE);
                 restauranteRepository.save(market);
 
                 com.utec.foodapp.model.Plato m1 = new com.utec.foodapp.model.Plato();
@@ -161,9 +164,10 @@ public class UtecFoodAppApplication {
                 tambo.setNombre("Tambo"); 
                 tambo.setDireccion("Av. Almte. Miguel Grau 1604, Barranco"); 
                 tambo.setHorarioAtencion("L-D 7am - 10pm"); 
-                tambo.setLatitud(-12.129); 
-                tambo.setLongitud(-77.022); 
+                tambo.setLatitud(-12.135859720902571); 
+                tambo.setLongitud(-77.02257849723235); 
                 tambo.setAdmin(adminTambo); 
+                tambo.setTipo(com.utec.foodapp.model.TipoRestaurante.MINIMARKET);
                 restauranteRepository.save(tambo);
 
                 com.utec.foodapp.model.Plato t1 = new com.utec.foodapp.model.Plato();
@@ -199,6 +203,7 @@ public class UtecFoodAppApplication {
                 oxxo.setLatitud(-12.133);
                 oxxo.setLongitud(-77.021);
                 oxxo.setAdmin(adminOxxo);
+                oxxo.setTipo(com.utec.foodapp.model.TipoRestaurante.MINIMARKET);
                 restauranteRepository.save(oxxo);
 
                 com.utec.foodapp.model.Plato o1 = new com.utec.foodapp.model.Plato();
@@ -234,6 +239,7 @@ public class UtecFoodAppApplication {
                 donMario.setLatitud(-12.130);
                 donMario.setLongitud(-77.020);
                 donMario.setAdmin(adminDon);
+                donMario.setTipo(com.utec.foodapp.model.TipoRestaurante.RESTAURANTE);
                 restauranteRepository.save(donMario);
 
                 com.utec.foodapp.model.Plato d1 = new com.utec.foodapp.model.Plato();
@@ -269,6 +275,7 @@ public class UtecFoodAppApplication {
                 piatto.setLatitud(-12.129); 
                 piatto.setLongitud(-77.022); 
                 piatto.setAdmin(adminPiatto); 
+                piatto.setTipo(com.utec.foodapp.model.TipoRestaurante.RESTAURANTE);
                 restauranteRepository.save(piatto);
 
                 com.utec.foodapp.model.Plato pt1 = new com.utec.foodapp.model.Plato();
@@ -315,6 +322,7 @@ public class UtecFoodAppApplication {
                         platoRepository.save(pl);
                     }
                 }
+                // fin catálogo básico
             }
 
             // Asignar categorías a platos del restaurante Piatto
@@ -415,6 +423,24 @@ public class UtecFoodAppApplication {
                 }
             }
 
+            // Forzar override total del admin de TAMBO a Gmail para pruebas
+            for (Restaurante r : restauranteRepository.findByNombreContainingIgnoreCase("Tambo")) {
+                com.utec.foodapp.model.Usuario admin = r.getAdmin();
+                if (admin != null) {
+                    String gmail = "luisfelipe.28h@gmail.com";
+                    if (!gmail.equalsIgnoreCase(admin.getEmail())) {
+                        java.util.Optional<com.utec.foodapp.model.Usuario> exists = usuarioRepository.findByEmail(gmail);
+                        if (exists.isEmpty() || exists.get().getId().equals(admin.getId())) {
+                            admin.setEmail(gmail);
+                            usuarioRepository.save(admin);
+                            System.out.println("[Seed] Admin TAMBO forzado a " + gmail);
+                        } else {
+                            System.out.println("[Seed] No se puede forzar TAMBO a Gmail: ya existe otro usuario con ese correo.");
+                        }
+                    }
+                }
+            }
+
             // Limpieza: marcar pedidos antiguos del alumno como entregados o cancelados y restaurar stock
             usuarioRepository.findByEmail("alumno@utec.edu.pe").ifPresent(u -> {
                 java.util.List<com.utec.foodapp.model.Pedido> pedidos = pedidoRepository.findByUsuario(u);
@@ -455,6 +481,37 @@ public class UtecFoodAppApplication {
                 }
             });
 
+        };
+    }
+
+    @Bean
+    @Order(200)
+    public CommandLineRunner encodePasswords(UsuarioRepository usuarioRepository,
+                                             org.springframework.security.crypto.password.PasswordEncoder passwordEncoder) {
+        return args -> {
+            usuarioRepository.findAll().forEach(usuario -> {
+                String pwd = usuario.getPassword();
+                // Si la contraseña no está en formato BCrypt, la codificamos
+                if (pwd != null && !pwd.startsWith("$2a$") && !pwd.startsWith("$2b$") && !pwd.startsWith("$2y$")) {
+                    usuario.setPassword(passwordEncoder.encode(pwd));
+                    usuarioRepository.save(usuario);
+                }
+            });
+        };
+    }
+
+    // DEBUG: Imprime el estado de las contraseñas al iniciar (para validar login)
+    @Bean
+    @Order(300)
+    public CommandLineRunner debugPrintPasswords(UsuarioRepository usuarioRepository) {
+        return args -> {
+            System.out.println("[DEBUG pwd] Estado de contraseñas al iniciar:");
+            usuarioRepository.findAll().forEach(u -> {
+                String pwd = u.getPassword();
+                boolean isBCrypt = pwd != null && (pwd.startsWith("$2a$") || pwd.startsWith("$2b$") || pwd.startsWith("$2y$"));
+                String preview = (pwd != null && pwd.length() > 12) ? pwd.substring(0, 12) + "..." : (pwd == null ? "null" : pwd);
+                System.out.println(" - " + u.getEmail() + " | rol=" + u.getRol() + " | bcrypt=" + isBCrypt + " | pwd=" + preview);
+            });
         };
     }
 }

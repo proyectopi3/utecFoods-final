@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping; 
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import jakarta.servlet.http.HttpSession;
 
@@ -39,39 +40,68 @@ public class AdminRestauranteController {
     @Autowired
     private PedidoRepository pedidoRepository;
     
-    @Autowired
+    @Autowired 
     private PedidoService pedidoService;
- 
+
+    /**
+     * Obtiene el restaurante asociado al administrador actualmente autenticado
+     * usando el usuarioId almacenado en sesión.
+     */
+    private Restaurante obtenerRestauranteActual(HttpSession session) {
+        try {
+            Object usuarioIdObj = session.getAttribute("usuarioId");
+            if (usuarioIdObj == null) return null;
+            Long usuarioId = Long.valueOf(usuarioIdObj.toString());
+            Usuario admin = usuarioRepository.findById(usuarioId).orElse(null);
+            if (admin == null) return null;
+            return restauranteRepository.findByAdmin(admin).orElse(null);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     @GetMapping("/dashboard") 
-    public String dashboard(Model model) { 
-        Restaurante restaurante = restauranteRepository.findAll().stream().findFirst().orElse(null);
+    public String dashboard(Model model, HttpSession session) { 
+        Restaurante restaurante = obtenerRestauranteActual(session);
         model.addAttribute("restaurante", restaurante);
         return "admin-dashboard"; 
     }
     
     @GetMapping("/menu")
-    public String listarPlatos(Model model) {
-        Restaurante restaurante = restauranteRepository.findAll().stream().findFirst().orElse(null);
-        java.util.List<com.utec.foodapp.model.Plato> platos = restaurante != null
-                ? platoRepository.findByRestauranteId(restaurante.getId())
-                : java.util.Collections.emptyList();
+    public String listarPlatos(Model model,
+                               HttpSession session,
+                               @RequestParam(value = "categoria", required = false) com.utec.foodapp.model.CategoriaPlato categoria) {
+        Restaurante restaurante = obtenerRestauranteActual(session);
+        java.util.List<com.utec.foodapp.model.Plato> platos = java.util.Collections.emptyList();
+        boolean esPiatto = restaurante != null && restaurante.getNombre() != null && restaurante.getNombre().equalsIgnoreCase("Piatto");
+        if (restaurante != null) {
+            if (esPiatto && categoria != null) {
+                platos = platoRepository.findByRestauranteIdAndCategoria(restaurante.getId(), categoria);
+            } else {
+                platos = platoRepository.findByRestauranteId(restaurante.getId());
+            }
+        }
         model.addAttribute("restaurante", restaurante);
         model.addAttribute("platos", platos);
+        model.addAttribute("esPiatto", esPiatto);
+        model.addAttribute("categorias", java.util.Arrays.asList(com.utec.foodapp.model.CategoriaPlato.values()));
+        model.addAttribute("categoriaSeleccionada", categoria);
         return "admin-menu";
     }
     
     @GetMapping("/menu/nuevo")
-    public String mostrarFormularioNuevoPlato(Model model) {
+    public String mostrarFormularioNuevoPlato(Model model, HttpSession session) {
         model.addAttribute("plato", new Plato());
-        Restaurante restaurante = restauranteRepository.findAll().stream().findFirst().orElse(null);
+        Restaurante restaurante = obtenerRestauranteActual(session);
         model.addAttribute("restaurante", restaurante);
         return "admin-menu-form";
     }
     
     @PostMapping("/menu/guardar")
     public String guardarPlato(@ModelAttribute Plato plato,
-                               RedirectAttributes redirectAttributes) {
-        Restaurante restaurante = restauranteRepository.findAll().stream().findFirst().orElse(null);
+                               RedirectAttributes redirectAttributes,
+                               HttpSession session) {
+        Restaurante restaurante = obtenerRestauranteActual(session);
         if (restaurante != null) {
             plato.setRestaurante(restaurante);
             platoRepository.save(plato);
@@ -84,22 +114,12 @@ public class AdminRestauranteController {
     
     @GetMapping("/pedidos")
     public String listarPedidos(Model model, HttpSession session) {
-        Object usuarioIdObj = session.getAttribute("usuarioId");
-        if (usuarioIdObj == null) {
+        Restaurante restaurante = obtenerRestauranteActual(session);
+        if (restaurante == null) {
             return "redirect:/login?redirect=/admin/pedidos";
         }
-
-        Long usuarioId = Long.valueOf(usuarioIdObj.toString());
-        Usuario admin = usuarioRepository.findById(usuarioId).orElse(null);
-        Restaurante restaurante = null;
-        if (admin != null) {
-            restaurante = restauranteRepository.findByAdmin(admin).orElse(null);
-        }
-
         model.addAttribute("restaurante", restaurante);
-        model.addAttribute("pedidos", restaurante != null
-                ? pedidoRepository.findByRestauranteIdOrderByFechaCreacionAsc(restaurante.getId())
-                : java.util.Collections.emptyList());
+        model.addAttribute("pedidos", pedidoRepository.findByRestauranteIdOrderByFechaCreacionAsc(restaurante.getId()));
         return "admin-pedidos";
     }
     
@@ -126,16 +146,17 @@ public class AdminRestauranteController {
     }
 
     @GetMapping("/perfil")
-    public String verPerfil(Model model) {
-        Restaurante restaurante = restauranteRepository.findAll().stream().findFirst().orElse(null);
+    public String verPerfil(Model model, HttpSession session) {
+        Restaurante restaurante = obtenerRestauranteActual(session);
         model.addAttribute("restaurante", restaurante);
         return "admin-perfil";
     }
 
     @PostMapping("/perfil/guardar")
     public String guardarPerfil(@ModelAttribute Restaurante form,
-                                RedirectAttributes redirectAttributes) {
-        Restaurante restaurante = restauranteRepository.findAll().stream().findFirst().orElse(null);
+                                RedirectAttributes redirectAttributes,
+                                HttpSession session) {
+        Restaurante restaurante = obtenerRestauranteActual(session);
         if (restaurante != null) {
             if (form.getNombre() != null) {
                 Optional<Restaurante> existente = restauranteRepository.findByNombreIgnoreCase(form.getNombre().trim());
@@ -156,12 +177,12 @@ public class AdminRestauranteController {
     }
     
     @GetMapping("/menu/editar/{id}")
-    public String editarPlato(@PathVariable Long id, Model model) {
+    public String editarPlato(@PathVariable Long id, Model model, HttpSession session) {
         // Cargar el plato a editar
         Optional<Plato> platoOpt = platoRepository.findById(id);
         if (platoOpt.isPresent()) {
             model.addAttribute("plato", platoOpt.get());
-            Restaurante restaurante = restauranteRepository.findAll().stream().findFirst().orElse(null);
+            Restaurante restaurante = obtenerRestauranteActual(session);
             model.addAttribute("restaurante", restaurante);
             return "admin-menu-form";
         }
@@ -182,8 +203,8 @@ public class AdminRestauranteController {
 
     // Eliminar todos los platos marcados como Menú Semanal del restaurante actual
     @PostMapping("/menu/semana/reset")
-    public String resetMenuSemanal(RedirectAttributes redirectAttributes) {
-        Restaurante restaurante = restauranteRepository.findAll().stream().findFirst().orElse(null);
+    public String resetMenuSemanal(RedirectAttributes redirectAttributes, HttpSession session) {
+        Restaurante restaurante = obtenerRestauranteActual(session);
         if (restaurante == null) {
             redirectAttributes.addFlashAttribute("error", "No hay restaurante activo para limpiar el menú semanal.");
             return "redirect:/admin/menu";

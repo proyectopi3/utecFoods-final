@@ -16,7 +16,7 @@
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="/">
                 <img src="/img/utec-foods-logo.svg" alt="UTEC Foods" width="32" height="32" class="me-2">
@@ -33,38 +33,108 @@
         </div>
     </nav>
 
-    <div class="container mt-5">
-        <div class="login-container bg-white p-4">
-            <h2 class="text-center mb-4">Iniciar Sesión</h2>
-            
-            <div th:if="${error}" class="alert alert-danger" th:text="${error}">Usuario o contraseña incorrectos.</div>
-            <div th:if="${param.error}" class="alert alert-danger">Usuario o contraseña incorrectos.</div>
-            <div th:if="${logout}" class="alert alert-success">Has cerrado sesión correctamente.</div>
-            <div th:if="${param.redirect}" class="alert alert-info">Inicia sesión para continuar con tu acción.</div>
-            
-            <div th:if="${param.logout}" class="alert alert-success">
-                Has cerrado sesión correctamente.
+    <div class="container-fluid">
+        <div class="row min-vh-100">
+            <!-- Lado izquierdo: Hero -->
+            <div class="col-lg-6 d-none d-lg-flex hero-left align-items-center justify-content-center text-white p-5">
+                <div class="text-center" style="max-width: 480px;">
+                    <div class="mb-4">
+                        <img src="/img/utec-foods-logo.svg" alt="UTEC Foods" width="80" height="80">
+                    </div>
+                    <h1 class="fw-bold mb-3">UTEC FOODS</h1>
+                    <p class="lead mb-2">Explora restaurantes dentro y cerca del campus UTEC</p>
+                    <p class="small opacity-75">Restaurantes dentro del campus y cerca de UTEC</p>
+                </div>
             </div>
-            
-            <form th:action="@{/login}" method="post">
-                <div class="mb-3">
-                    <label for="username" class="form-label">Email</label>
-                    <input type="email" id="username" name="username" class="form-control" required autofocus>
+
+            <!-- Lado derecho: Formulario -->
+            <div class="col-lg-6 d-flex align-items-center justify-content-center p-4">
+                <div class="login-card shadow-sm bg-white rounded-4 p-4" style="width: 100%; max-width: 540px;">
+                    <h2 class="text-center mb-3">Bienvenido</h2>
+                    <p class="text-center text-muted mb-4">Ingresa tus credenciales para continuar</p>
+
+                    <!-- Toggle Usuario / Restaurante (UI) -->
+                    <div class="btn-group w-100 mb-4" role="group" aria-label="Tipo de acceso">
+                        <input type="radio" class="btn-check" name="roleToggle" id="toggleUsuario" autocomplete="off" checked>
+                        <label class="btn btn-secondary" id="labelUsuario" for="toggleUsuario">Usuario</label>
+                        <input type="radio" class="btn-check" name="roleToggle" id="toggleRestaurante" autocomplete="off">
+                        <label class="btn btn-outline-secondary" id="labelRestaurante" for="toggleRestaurante">Restaurante</label>
+                    </div>
+
+                    <div th:if="${error}" class="alert alert-danger" th:text="${error}">Usuario o contraseña incorrectos.</div>
+                    <div th:if="${param.error}" class="alert alert-danger">Usuario o contraseña incorrectos.</div>
+                    <div th:if="${logout}" class="alert alert-success">Has cerrado sesión correctamente.</div>
+                    <div th:if="${param.redirect}" class="alert alert-info">Inicia sesión para continuar con tu acción.</div>
+                    <div th:if="${resetLink} or ${param.resetLink} or ${session.resetLink}" class="alert alert-warning">
+                        <span>Enlace directo de restablecimiento:</span>
+                        <a th:href="${resetLink} ?: (${param.resetLink} ?: ${session.resetLink})" target="_blank" class="ms-1">Abrir</a>
+                    </div>
+                    <div th:if="${param.logout}" class="alert alert-success">Has cerrado sesión correctamente.</div>
+                    <div th:if="${mensaje}" class="alert alert-info" th:text="${mensaje}">Mensaje</div>
+
+                    <form th:action="@{/login}" method="post" class="mb-3">
+                        <div class="mb-3 input-group">
+                            <span class="input-group-text">
+                                <!-- icono email -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383-5.857 3.514L15 12.118V5.383zM14.8 13H1.2l5.857-3.103L8 10.5l.943-.603L14.8 13zM1 12.118l4.857-3.221L1 5.383v6.735z"/></svg>
+                            </span>
+                            <input type="email" id="username" name="username" class="form-control" placeholder="usuario@utec.edu.pe" required autofocus>
+                        </div>
+
+                        <div class="mb-2 input-group">
+                            <span class="input-group-text">
+                                <!-- icono lock -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8 1a4 4 0 0 0-4 4v2H3a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-1V5a4 4 0 0 0-4-4zm3 6V5a3 3 0 1 0-6 0v2h6z"/></svg>
+                            </span>
+                            <input type="password" id="password" name="password" class="form-control" placeholder="Contraseña" required>
+                            <button class="btn btn-outline-secondary" type="button" id="toggleLoginPassword" aria-label="Mostrar u ocultar contraseña">Mostrar</button>
+                        </div>
+                        <div class="d-flex justify-content-end mb-3">
+                            <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#forgotModal">¿Olvidaste tu contraseña?</a>
+                        </div>
+
+                        <input type="hidden" name="redirect" th:value="${param.redirect}" />
+                        <!-- CSRF token to comply with Spring Security protection -->
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <!-- Captura el tipo de acceso elegido: 'usuario' o 'restaurante' -->
+                        <input type="hidden" name="tipoAcceso" id="tipoAcceso" value="usuario" />
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+                        </div>
+                    </form>
+
+                    
+
+                    <div class="text-center">
+                        <span class="text-muted">¿No tienes una cuenta?</span>
+                        <a th:href="@{/register}" class="text-decoration-none ms-1">Regístrate</a>
+                    </div>
                 </div>
-                
-                <div class="mb-3">
-                    <label for="password" class="form-label">Contraseña</label>
-                    <input type="password" id="password" name="password" class="form-control" required>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="forgotModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Recuperar contraseña</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <input type="hidden" name="redirect" th:value="${param.redirect}" />
-                
-                <div class="d-grid gap-2">
-                    <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
-                </div>
-            </form>
-            
-            <div class="mt-3 text-center">
-                <p>¿No tienes una cuenta? <a href="#" class="text-decoration-none">Regístrate aquí</a></p>
+                <form method="post" th:action="@{/password/forgot}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="forgotEmail" class="form-label">Correo</label>
+                            <input type="email" id="forgotEmail" name="email" class="form-control" placeholder="usuario@utec.edu.pe" required>
+                        </div>
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Enviar instrucciones</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -75,6 +145,92 @@
         </div>
     </footer>
 
+    <style>
+        /* Color de marca para el hero del login (ajustable) */
+        :root { --brand-hero-blue: #6c757d; }
+        .hero-left {
+            background: var(--brand-hero-blue);
+        }
+        .login-card .separator {
+            position: relative;
+        }
+        .login-card .separator::before,
+        .login-card .separator::after {
+            content: "";
+            display: inline-block;
+            width: 30%;
+            height: 1px;
+            background: #ddd;
+            vertical-align: middle;
+            margin: 0 8px;
+        }
+    </style>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Sincroniza el toggle con el input oculto y estilos activos
+        (function(){
+            var radioUsuario = document.getElementById('toggleUsuario');
+            var radioRest = document.getElementById('toggleRestaurante');
+            var hiddenTipo = document.getElementById('tipoAcceso');
+            var labelUsuario = document.getElementById('labelUsuario');
+            var labelRest = document.getElementById('labelRestaurante');
+            function updateUI(){
+                var isUsuario = radioUsuario && radioUsuario.checked;
+                if (hiddenTipo) hiddenTipo.value = isUsuario ? 'usuario' : 'restaurante';
+
+                // Actualiza estilos del toggle
+                if (labelUsuario && labelRest) {
+                    if (isUsuario) {
+                        labelUsuario.classList.add('btn-secondary');
+                        labelUsuario.classList.remove('btn-outline-secondary');
+                        labelRest.classList.add('btn-outline-secondary');
+                        labelRest.classList.remove('btn-secondary');
+                    } else {
+                        labelRest.classList.add('btn-secondary');
+                        labelRest.classList.remove('btn-outline-secondary');
+                        labelUsuario.classList.add('btn-outline-secondary');
+                        labelUsuario.classList.remove('btn-secondary');
+                    }
+                }
+
+                // Integra toggle con los campos de correo y contraseña
+                var emailInput = document.getElementById('username');
+                var passwordInput = document.getElementById('password');
+                if (emailInput) {
+                    if (isUsuario) {
+                        // Exigir correo UTEC y guiar con placeholder
+                        emailInput.placeholder = 'usuario@utec.edu.pe';
+                        emailInput.setAttribute('pattern', '^[A-Za-z0-9._%+-]+@utec\\.edu\\.pe$');
+                        emailInput.setAttribute('title', 'Usa tu correo UTEC (…@utec.edu.pe)');
+                    } else {
+                        // Permitir cualquier correo para administradores de restaurante
+                        emailInput.placeholder = 'admin@tu-restaurante.com';
+                        emailInput.removeAttribute('pattern');
+                        emailInput.removeAttribute('title');
+                    }
+                }
+                if (passwordInput) {
+                    passwordInput.placeholder = isUsuario ? 'Contraseña UTEC' : 'Contraseña de administrador';
+                }
+            }
+            if (radioUsuario && radioRest) {
+                radioUsuario.addEventListener('change', updateUI);
+                radioRest.addEventListener('change', updateUI);
+                updateUI();
+            }
+        })();
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var pwdInput = document.getElementById('password');
+            var toggleBtn = document.getElementById('toggleLoginPassword');
+            if (pwdInput && toggleBtn) {
+                toggleBtn.addEventListener('click', function () {
+                    var isPassword = pwdInput.type === 'password';
+                    pwdInput.type = isPassword ? 'text' : 'password';
+                    toggleBtn.textContent = isPassword ? 'Ocultar' : 'Mostrar';
+                });
+            }
+        });
+    </script>
 </body>
 </html>

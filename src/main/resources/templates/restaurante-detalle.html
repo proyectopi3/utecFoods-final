@@ -26,16 +26,16 @@
         <hr> 
  
         <!-- Filtros simples SOLO para Piatto: Todos / Menú del día / Carta -->
-        <div class="d-flex align-items-center gap-2 mb-3 flex-wrap" th:if="${#strings.equalsIgnoreCase(restaurante.nombre, 'Piatto')}">
+        <div class="d-flex align-items-center gap-2 mb-3 flex-wrap" th:if="${esPiatto}">
             <span class="text-muted me-2">Ver:</span>
             <a th:href="@{'/restaurante/' + ${restaurante.id} + '?vista=todos'}" class="btn btn-sm" th:classappend="${vistaActiva == 'todos'} ? 'btn-primary' : 'btn-outline-secondary'">Todos</a>
             <a th:href="@{'/restaurante/' + ${restaurante.id} + '?vista=menu'}" class="btn btn-sm" th:classappend="${vistaActiva == null or vistaActiva == 'menu'} ? 'btn-primary' : 'btn-outline-secondary'">Menú del día</a>
             <a th:href="@{'/restaurante/' + ${restaurante.id} + '?vista=carta'}" class="btn btn-sm" th:classappend="${vistaActiva == 'carta'} ? 'btn-primary' : 'btn-outline-secondary'">Platos a la carta</a>
         </div>
 
-        <!-- Menú del Día (SOLO para no-Piatto) -->
-        <div th:unless="${#strings.equalsIgnoreCase(restaurante.nombre, 'Piatto')}">
-            <h2>Menú del Día</h2>
+        <!-- Menú del Día + Carta (SOLO para no-Piatto) -->
+        <div th:if="${not esPiatto}">
+            <h2 id="menu-dia">Menú del Día</h2>
             <p class="text-muted">4–5 opciones a precio único (S/ 11–12).</p>
             <div class="row">
                 <!-- Menú del día: precio <= 12 -->
@@ -93,11 +93,11 @@
                 </div>
             </div>
 
-            <!-- Ancla de menú para navegación directa desde Home -->
+            <!-- Ancla de menú para navegación directa desde otras páginas -->
             <span id="menu"></span>
             <!-- Platos a la Carta (no-Piatto) -->
             <hr class="my-4">
-            <h2>Platos a la Carta</h2>
+            <h2 id="carta">Platos a la Carta</h2>
             <p class="text-muted">Platos fuera del menú (S/ 15–17 o más).</p>
             <div class="row">
                 <!-- Carta: precio >= 15 -->
@@ -153,7 +153,7 @@
         </div>
 
         <!-- Menú del día (SOLO Piatto) -->
-        <div th:if="${#strings.equalsIgnoreCase(restaurante.nombre, 'Piatto') and (vistaActiva == null or vistaActiva == 'menu' or vistaActiva == 'todos')}">
+        <div th:if="${esPiatto and (vistaActiva == null or vistaActiva == 'menu' or vistaActiva == 'todos')}">
             <hr class="my-4">
             <h2 id="menu">Menú del Día</h2>
             <p class="text-muted">Se muestran únicamente los platos disponibles hoy.</p>
@@ -208,57 +208,60 @@
             </div>
         </div>
 
-        <!-- Sección de Opiniones -->
-        <hr class="my-4">
-        <h2>Opiniones de los Clientes</h2>
 
-        <!-- Mostrar las reviews existentes -->
-        <div th:if="${not #lists.isEmpty(reviews)}">
-            <div class="card mb-3" th:each="review : ${reviews}">
-                <div class="card-body">
-                    <h5 class="card-title" th:text="${review.usuario != null ? review.usuario.email : 'Usuario desconocido'}">usuario@email.com</h5>
-                    <p class="card-text">
-                        <strong>Puntaje: </strong>
-                        <span th:text="${review.puntaje}">5</span> / 5
-                    </p>
-                    <p class="card-text" th:text="${review.comentario}">Este es un comentario de ejemplo.</p>
+        <!-- Sección de Opiniones (oculta en Piatto cuando vista=menu) -->
+        <div th:if="${not (esPiatto and vistaActiva == 'menu')}">
+            <hr class="my-4">
+            <h2>Opiniones de los Clientes</h2>
+
+            <!-- Mostrar las reviews existentes -->
+            <div th:if="${not #lists.isEmpty(reviews)}">
+                <div class="card mb-3" th:each="review : ${reviews}">
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${review.usuario != null ? review.usuario.email : 'Usuario desconocido'}">usuario@email.com</h5>
+                        <p class="card-text">
+                            <strong>Puntaje: </strong>
+                            <span th:text="${review.puntaje}">5</span> / 5
+                        </p>
+                        <p class="card-text" th:text="${review.comentario}">Este es un comentario de ejemplo.</p>
+                    </div>
                 </div>
             </div>
-        </div>
-        <div th:if="${#lists.isEmpty(reviews)}" class="alert alert-info">
-            Este restaurante aún no tiene opiniones. ¡Sé el primero!
-        </div>
-
-        <!-- Formulario para dejar una nueva opinión -->
-        <div class="card mt-4">
-            <div class="card-header">
-                Deja tu opinión
+            <div th:if="${#lists.isEmpty(reviews)}" class="alert alert-info">
+                Este restaurante aún no tiene opiniones. ¡Sé el primero!
             </div>
-            <div class="card-body">
-                <form th:action="@{/review/crear/{id}(id=${restaurante.id})}" method="POST">
-                    <div class="mb-3">
-                        <label for="puntaje" class="form-label">Puntaje</label>
-                        <select class="form-select" id="puntaje" name="puntaje" required>
-                            <option value="5">5 - Excelente</option>
-                            <option value="4">4 - Muy Bueno</option>
-                            <option value="3">3 - Bueno</option>
-                            <option value="2">2 - Regular</option>
-                            <option value="1">1 - Malo</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="comentario" class="form-label">Comentario</label>
-                        <textarea class="form-control" id="comentario" name="comentario" rows="3" required></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Enviar Opinión</button>
-                </form>
+
+            <!-- Formulario para dejar una nueva opinión -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    Deja tu opinión
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/review/crear/{id}(id=${restaurante.id})}" method="POST">
+                        <div class="mb-3">
+                            <label for="puntaje" class="form-label">Puntaje</label>
+                            <select class="form-select" id="puntaje" name="puntaje" required>
+                                <option value="5">5 - Excelente</option>
+                                <option value="4">4 - Muy Bueno</option>
+                                <option value="3">3 - Bueno</option>
+                                <option value="2">2 - Regular</option>
+                                <option value="1">1 - Malo</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="comentario" class="form-label">Comentario</label>
+                            <textarea class="form-control" id="comentario" name="comentario" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Enviar Opinión</button>
+                    </form>
+                </div>
             </div>
         </div>
 
         <!-- Platos a la carta (Piatto) al final -->
-        <div th:if="${#strings.equalsIgnoreCase(restaurante.nombre, 'Piatto') and (vistaActiva == 'carta' or vistaActiva == 'todos')}">
+        <div th:if="${esPiatto and (vistaActiva == 'carta' or vistaActiva == 'todos')}">
             <hr class="my-4">
-            <h2>Platos a la Carta</h2>
+            <h2 id="carta">Platos a la Carta</h2>
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <div class="card"><div class="card-body"><h5 class="card-title">Bruschetta clásica</h5><p class="card-text">Pan tostado con tomate, albahaca y aceite de oliva.</p><p class="card-text"><strong>Precio: S/</strong> 18.00</p></div></div>
@@ -355,19 +358,27 @@
     <script th:inline="javascript">
         /*<![CDATA[*/
         var apiKey = /*[[${@environment.getProperty('google.maps.apiKey')}]]*/ '';
-        var isPlaceholder = !apiKey || apiKey === 'REEMPLAZA_CON_TU_API_KEY';
-        var delayMs = isPlaceholder ? 0 : 1500;
-        setTimeout(function() {
-            if (isPlaceholder || !window.google || !window.google.maps) {
-                showMapIframe();
-                console.warn('Google Maps API no cargó o falta API key. Mostrando fallback con iframe.');
-            }
-        }, delayMs);
+        var isPlaceholder = !apiKey || apiKey === 'REEMPLAZA_CON_TU_API_KEY' || apiKey === '';
+        
+        // Si no hay API key válida, usar iframe inmediatamente
+        if (isPlaceholder) {
+            console.warn('Google Maps API key no configurada. Usando fallback con iframe.');
+            showMapIframe();
+        } else {
+            // Si hay API key, esperar un poco para ver si Google Maps carga
+            setTimeout(function() {
+                if (!window.google || !window.google.maps) {
+                    showMapIframe();
+                    console.warn('Google Maps API no cargó. Mostrando fallback con iframe.');
+                }
+            }, 2000);
+        }
         /*]]*/
     </script>
 
-    <!-- Carga de Maps API con clave configurable (application.properties: google.maps.apiKey) -->
-    <script async defer th:src="@{'https://maps.googleapis.com/maps/api/js?key=' + ${@environment.getProperty('google.maps.apiKey')} + '&callback=initMap'}"></script> 
+    <!-- Carga de Maps API solo si hay una API key válida -->
+    <script th:if="${@environment.getProperty('google.maps.apiKey') != null and @environment.getProperty('google.maps.apiKey') != 'REEMPLAZA_CON_TU_API_KEY' and @environment.getProperty('google.maps.apiKey') != ''}" 
+            async defer th:src="@{'https://maps.googleapis.com/maps/api/js?key=' + ${@environment.getProperty('google.maps.apiKey')} + '&callback=initMap'}"></script> 
  
 </body> 
 </html>

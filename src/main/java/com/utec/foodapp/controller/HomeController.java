@@ -13,6 +13,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 
 import java.util.Locale;
 import java.time.LocalDate;
@@ -36,8 +39,10 @@ public class HomeController {
         String query = (q != null) ? q.trim() : null;
         java.util.List<com.utec.foodapp.model.Restaurante> restaurantes;
         if (query != null && !query.isEmpty()) {
-            if (query.equalsIgnoreCase("Minimarkets")) {
-                restaurantes = restauranteRepository.findByNombreContainingIgnoreCaseOrNombreContainingIgnoreCase("Tambo", "Oxxo");
+            if (query.equalsIgnoreCase("Minimarkets") || query.equalsIgnoreCase("Minimarket")) {
+                restaurantes = restauranteRepository.findByTipo(com.utec.foodapp.model.TipoRestaurante.MINIMARKET);
+            } else if (query.equalsIgnoreCase("Restaurantes") || query.equalsIgnoreCase("Restaurante")) {
+                restaurantes = restauranteRepository.findByTipo(com.utec.foodapp.model.TipoRestaurante.RESTAURANTE);
             } else {
                 restaurantes = restauranteRepository.findByNombreContainingIgnoreCase(query);
             }
@@ -52,9 +57,42 @@ public class HomeController {
             unicos.putIfAbsent(key, r);
         }
         java.util.List<com.utec.foodapp.model.Restaurante> restaurantesUnicos = new java.util.ArrayList<>(unicos.values());
+        // Calcular destacados por promedio de reviews (top 4)
+        java.util.List<com.utec.foodapp.model.Restaurante> destacados = new java.util.ArrayList<>(restaurantesUnicos);
+        try {
+            destacados.sort((a, b) -> {
+                var ra = reviewRepository.findByRestauranteId(a.getId());
+                var rb = reviewRepository.findByRestauranteId(b.getId());
+                double pa = ra.isEmpty() ? 0.0 : ra.stream().mapToInt(com.utec.foodapp.model.Review::getPuntaje).average().orElse(0.0);
+                double pb = rb.isEmpty() ? 0.0 : rb.stream().mapToInt(com.utec.foodapp.model.Review::getPuntaje).average().orElse(0.0);
+                return Double.compare(pb, pa); // descendente
+            });
+            if (destacados.size() > 4) {
+                destacados = destacados.subList(0, 4);
+            }
+        } catch (Exception ignored) {}
+
+        // Mostrar siempre la lista general
         model.addAttribute("restaurantes", restaurantesUnicos);
+        // Destacados: solo en Home (sin query) o cuando la query sea "Destacados"
+        boolean mostrarDestacados = (query == null || query.isBlank() || "Destacados".equalsIgnoreCase(query));
+        if (!mostrarDestacados) {
+            destacados = java.util.Collections.emptyList();
+        }
+        model.addAttribute("restaurantesDestacados", destacados);
         model.addAttribute("query", q);
         return "index";
+    }
+
+    // Rutas amigables para categorías principales: redirigen con query
+    @GetMapping("/restaurantes")
+    public String verRestaurantes() {
+        return "redirect:/?q=Restaurantes";
+    }
+
+    @GetMapping("/minimarkets")
+    public String verMinimarkets() {
+        return "redirect:/?q=Minimarkets";
     }
 
     @GetMapping("/login")
@@ -62,10 +100,129 @@ public class HomeController {
         return "login";
     }
 
+    @GetMapping("/favoritos")
+    public String favoritos(Model model, HttpSession session, Authentication authentication) {
+        // Permitir ver favoritos solo a usuarios autenticados; otros verán la vista con aviso
+        java.util.List<Long> ids = null;
+        try {
+            Object o = session.getAttribute("favoritosIds");
+            if (o instanceof java.util.List) {
+                //noinspection unchecked
+                ids = (java.util.List<Long>) o;
+            }
+        } catch (Exception ignored) {}
+        java.util.List<com.utec.foodapp.model.Restaurante> favoritos = java.util.Collections.emptyList();
+        if (ids != null && !ids.isEmpty()) {
+            try {
+                favoritos = restauranteRepository.findAllById(ids);
+            } catch (Exception ignored) {}
+        }
+        model.addAttribute("favoritos", favoritos);
+        return "favoritos";
+    }
+
+    // Añadir favorito vía GET para evitar problemas de autenticación con POST en dev
+    @GetMapping("/favoritos/add/{id}")
+    public String addFavorito(@PathVariable Long id, HttpSession session, Authentication authentication) {
+        // Solo estudiantes pueden añadir favoritos
+        boolean esEstudiante = false;
+        if (authentication != null && authentication.isAuthenticated()) {
+            for (GrantedAuthority ga : authentication.getAuthorities()) {
+                if (ga.getAuthority() != null && ga.getAuthority().equals("ESTUDIANTE")) {
+                    esEstudiante = true;
+                    break;
+                }
+            }
+        }
+        if (!esEstudiante) {
+            // Si no está autenticado, lo llevamos a login; si es otro rol, redirigimos a /favoritos
+            if (authentication == null || !authentication.isAuthenticated()) {
+                return "redirect:/login?redirect=/favoritos";
+            }
+            return "redirect:/favoritos";
+        }
+        java.util.List<Long> ids;
+        Object o = session.getAttribute("favoritosIds");
+        if (o instanceof java.util.List) {
+            //noinspection unchecked
+            ids = (java.util.List<Long>) o;
+        } else {
+            ids = new java.util.ArrayList<>();
+        }
+        if (id != null && !ids.contains(id)) {
+            ids.add(id);
+        }
+        session.setAttribute("favoritosIds", ids);
+        return "redirect:/favoritos";
+    }
+
     @GetMapping("/promociones")
     public String promociones(Model model) {
-        // Página de promociones (mock data en la vista)
+        // Construir promociones dinámicas: para cada restaurante disponible, tomar el plato de menor precio
+        java.util.List<com.utec.foodapp.dto.PromocionDTO> promos = new java.util.ArrayList<>();
+        try {
+            java.util.List<com.utec.foodapp.model.Restaurante> restaurantes = restauranteRepository.findAll();
+            for (com.utec.foodapp.model.Restaurante r : restaurantes) {
+                java.util.List<com.utec.foodapp.model.Plato> platos = java.util.Collections.emptyList();
+                try {
+                    platos = platoRepository.findByRestauranteId(r.getId());
+                } catch (Exception ignored) {}
+                if (platos == null || platos.isEmpty()) continue;
+
+                com.utec.foodapp.model.Plato masBarato = null;
+                Double precioMin = null;
+                for (com.utec.foodapp.model.Plato p : platos) {
+                    Double precio = null;
+                    try { precio = p.getPrecio(); } catch (Exception ignored) {}
+                    if (precio == null) continue;
+                    if (precioMin == null || precio < precioMin) {
+                        precioMin = precio;
+                        masBarato = p;
+                    }
+                }
+                if (masBarato == null) continue; // no hay precios válidos
+
+                String anchor = (precioMin != null && precioMin <= 12.0) ? "menu-dia" : "carta";
+                promos.add(new com.utec.foodapp.dto.PromocionDTO(
+                        r.getId(),
+                        r.getNombre(),
+                        masBarato.getNombre(),
+                        java.math.BigDecimal.valueOf(precioMin),
+                        anchor
+                ));
+            }
+            // Limitar a 6 promociones para no saturar la UI
+            if (promos.size() > 6) {
+                promos = promos.subList(0, 6);
+            }
+        } catch (Exception e) {
+            System.err.println("[HomeController] Error construyendo promociones: " + e.getMessage());
+        }
+        model.addAttribute("promociones", promos);
         return "promociones";
+    }
+
+    @GetMapping("/mapa")
+    public String mapa(Model model) {
+        try {
+            java.util.List<com.utec.foodapp.model.Restaurante> restaurantes = restauranteRepository.findAll();
+            model.addAttribute("restaurantes", restaurantes);
+        } catch (Exception e) {
+            model.addAttribute("restaurantes", java.util.Collections.emptyList());
+        }
+        return "mapa";
+    }
+
+    // Nueva ruta /mapas que reutiliza la misma vista y datos
+    @GetMapping("/mapas")
+    public String mapas(Model model) {
+        try {
+            java.util.List<com.utec.foodapp.model.Restaurante> restaurantes = restauranteRepository.findAll();
+            model.addAttribute("restaurantes", restaurantes);
+        } catch (Exception e) {
+            model.addAttribute("restaurantes", java.util.Collections.emptyList());
+        }
+        return "mapa";
     }
 
     @GetMapping("/restaurante/{id}")
@@ -100,6 +257,8 @@ public class HomeController {
         String categoriaActiva = null;
         String vistaActiva = null;
         boolean esPiatto = nombre.equalsIgnoreCase("Piatto");
+        // Exponer flag simple a la vista para evitar depender de ID o comparaciones repetidas
+        model.addAttribute("esPiatto", esPiatto);
         if (esPiatto && categoriaParam != null && !categoriaParam.isBlank()) {
             try {
                 categoria = CategoriaPlato.valueOf(categoriaParam.trim().toUpperCase().replace('-', '_'));
@@ -110,10 +269,15 @@ public class HomeController {
         }
 
         // Vista activa para Piatto: menu/carta/todos
-        if (esPiatto && vistaParam != null && !vistaParam.isBlank()) {
-            String v = vistaParam.trim().toLowerCase(java.util.Locale.ROOT);
-            if (v.equals("menu") || v.equals("carta") || v.equals("todos")) {
-                vistaActiva = v;
+        if (esPiatto) {
+            if (vistaParam != null && !vistaParam.isBlank()) {
+                String v = vistaParam.trim().toLowerCase(java.util.Locale.ROOT);
+                if (v.equals("menu") || v.equals("carta") || v.equals("todos")) {
+                    vistaActiva = v;
+                }
+            } else {
+                // Por defecto al entrar a Piatto sin parámetro 'vista', mostrar solo el Menú del Día
+                vistaActiva = "menu";
             }
         }
 
@@ -236,9 +400,33 @@ public class HomeController {
 
     // Ruta de conveniencia para acceder directamente al menú de Piatto
     @GetMapping("/piatto")
-    public String verPiatto() {
+    public String verPiatto(@RequestParam(value = "vista", required = false) String vista) {
         return restauranteRepository.findByNombreIgnoreCase("Piatto")
-                .map(r -> "redirect:/restaurante/" + r.getId())
+                .map(r -> {
+                    String base = "redirect:/restaurante/" + r.getId();
+                    if (vista != null && !vista.isBlank()) {
+                        String v = vista.trim().toLowerCase(java.util.Locale.ROOT);
+                        if (v.equals("menu") || v.equals("carta") || v.equals("todos")) {
+                            return base + "?vista=" + v;
+                        }
+                    }
+                    return base;
+                })
                 .orElse("redirect:/");
+    }
+
+    // Redirección por nombre amigable: toma el primer resultado que coincida (contiene, ignore case)
+    @GetMapping("/restaurante/por-nombre")
+    public String verRestaurantePorNombre(@RequestParam("nombre") String nombre,
+                                          @RequestParam(value = "anchor", required = false) String anchor) {
+        try {
+            java.util.List<com.utec.foodapp.model.Restaurante> lista = restauranteRepository.findByNombreContainingIgnoreCase(nombre);
+            if (lista != null && !lista.isEmpty()) {
+                Long id = lista.get(0).getId();
+                String fragment = (anchor != null && !anchor.isBlank()) ? ("#" + anchor.trim()) : "";
+                return "redirect:/restaurante/" + id + fragment;
+            }
+        } catch (Exception ignored) {}
+        return "redirect:/?q=" + (nombre != null ? nombre : "Restaurantes");
     }
 }

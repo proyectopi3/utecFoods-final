@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,13 +15,15 @@
             <h1 class="display-4">¡Bienvenido a UTEC Foods!</h1>
             <p class="lead">La plataforma de pedidos de comida para la comunidad UTEC.</p>
             <hr class="my-4">
-            <p>Explora los restaurantes disponibles y realiza tus pedidos de manera rápida y sencilla.</p>
+            <p>Explora los restaurantes destacados y realiza tus pedidos de manera rápida y sencilla.</p>
 
             <!-- Chips estilo PedidosYa, paleta celeste/negro/blanco -->
             <div class="row g-3 mt-3">
-                <div class="col-auto"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/}" role="button">Restaurantes</a></div>
+                <div class="col-auto"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/}" role="button">Destacados</a></div>
+                <div class="col-auto"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/?q=Restaurantes}" role="button">Restaurantes</a></div>
                 <div class="col-auto"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/?q=Minimarkets}" role="button">Minimarkets</a></div>
                 <div class="col-auto"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/promociones}" role="button">Promociones</a></div>
+                <div class="col-auto" sec:authorize="hasAuthority('ESTUDIANTE')"><a class="btn btn-light rounded-pill border chip-btn" th:href="@{/favoritos}" role="button">Favoritos</a></div>
             </div>
             <style>
                 .chip-btn { padding: .5rem 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
@@ -31,18 +33,51 @@
             </style>
         </div>
 
-        <div class="row mt-4">
+
+        <!-- Sección de Destacados -->
+        <div class="row mt-4" th:if="${restaurantesDestacados} != null and ${restaurantesDestacados.size()} > 0">
             <div class="col-md-12">
-                <h2>Restaurantes Disponibles</h2>
+                <h2>Restaurantes Destacados</h2>
             </div>
         </div>
-        
-        <div class="row mt-4">
-            <div class="col-md-4 mb-3" th:each="resto : ${restaurantes}">
-                <div class="card">
+        <div class="row mt-2" th:if="${restaurantesDestacados} != null and ${restaurantesDestacados.size()} > 0">
+            <div class="col-md-4 mb-3" th:each="resto : ${restaurantesDestacados}">
+                <div class="card border-success position-relative">
+                    <button class="btn btn-outline-danger btn-sm position-absolute top-0 end-0 m-2 fav-btn" th:attr="data-id=${resto.id}" title="Agregar a favoritos" sec:authorize="hasAuthority('ESTUDIANTE')">❤</button>
                     <div class="card-body">
                         <h5 class="card-title" th:text="${resto.nombre}">Nombre del Restaurante</h5>
                         <p class="card-text" th:text="${resto.direccion}">Dirección del restaurante</p>
+                        <p class="card-text">
+                            <span class="badge" th:classappend="${resto.abiertoAhora} ? ' bg-success' : ' bg-danger'" th:text="${resto.abiertoAhora} ? 'Abierto' : 'Cerrado'">Estado</span>
+                            <span class="badge bg-info ms-2" th:if="${resto.dentroCampus}">Dentro de UTEC</span>
+                            <span class="badge bg-warning text-dark ms-2 proximidad-badge" th:if="${!resto.dentroCampus}"
+                                  th:attr="data-lat=${resto.latitud},data-lng=${resto.longitud}"></span>
+                        </p>
+                        <a th:href="@{'/restaurante/' + ${resto.id} + '#menu'}" class="btn btn-outline-success">Ver Menú</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4" th:if="${query != null and !#strings.isEmpty(query) and !#strings.equalsIgnoreCase(query, 'Destacados')}">
+            <div class="col-md-12">
+                <h2 th:text="${(query != null and !#strings.isEmpty(query)) ? query : 'Restaurantes'}">Restaurantes</h2>
+            </div>
+        </div>
+        
+        <div class="row mt-4" th:if="${query != null and !#strings.isEmpty(query) and !#strings.equalsIgnoreCase(query, 'Destacados')}">
+            <div class="col-md-4 mb-3" th:each="resto : ${restaurantes}">
+                <div class="card position-relative">
+                    <button class="btn btn-outline-danger btn-sm position-absolute top-0 end-0 m-2 fav-btn" th:attr="data-id=${resto.id}" title="Agregar a favoritos" sec:authorize="hasAuthority('ESTUDIANTE')">❤</button>
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${resto.nombre}">Nombre del Restaurante</h5>
+                        <p class="card-text" th:text="${resto.direccion}">Dirección del restaurante</p>
+                        <p class="card-text">
+                            <span class="badge" th:classappend="${resto.abiertoAhora} ? ' bg-success' : ' bg-danger'" th:text="${resto.abiertoAhora} ? 'Abierto' : 'Cerrado'">Estado</span>
+                            <span class="badge bg-info ms-2" th:if="${resto.dentroCampus}">Dentro de UTEC</span>
+                            <span class="badge bg-warning text-dark ms-2 proximidad-badge" th:if="${!resto.dentroCampus}"
+                                  th:attr="data-lat=${resto.latitud},data-lng=${resto.longitud}"></span>
+                        </p>
                         <!-- Enlace actualizado para anclar directamente a la sección de menú -->
                         <a th:href="@{'/restaurante/' + ${resto.id} + '#menu'}" class="btn btn-primary">Ver Menú</a>
                     </div>
@@ -56,5 +91,97 @@
 
 <!-- Bootstrap JS para habilitar el navbar toggler -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Estado de autenticación para lógica de distancia -->
+<script sec:authorize="isAuthenticated()">window.IS_AUTHENTICATED = true;</script>
+<script sec:authorize="isAnonymous()">window.IS_AUTHENTICATED = false;</script>
+<script>
+// Mostrar distancia: anónimo -> desde tu ubicación; autenticado -> desde UTEC
+document.addEventListener('DOMContentLoaded', function() {
+  // Origen para usuarios autenticados (UTEC) - actualizado
+  const centroCampus = { lat: -12.135332735494261, lng: -77.02209716796597 };
+  const R = 6371000; // radio de la tierra en metros
+  function toRad(deg){ return deg * Math.PI / 180; }
+  function haversine(lat1, lon1, lat2, lon2){
+    if(lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  }
+  function fmt(m){ if (!isFinite(m)) return ''; return m < 1000 ? `${Math.round(m)} m` : `${(m/1000).toFixed(1)} km`; }
+
+  function renderBadgesFromOrigin(origin, suffix){
+    document.querySelectorAll('.proximidad-badge').forEach(function(el){
+      const lat = parseFloat(el.getAttribute('data-lat'));
+      const lng = parseFloat(el.getAttribute('data-lng'));
+      const dist = haversine(origin.lat, origin.lng, lat, lng);
+      if (dist !== null) {
+        el.textContent = `A ${fmt(dist)} ${suffix}`;
+        el.style.display = 'inline-block';
+      } else {
+        el.style.display = 'none';
+      }
+    });
+  }
+
+  const isAuth = window.IS_AUTHENTICATED === true;
+  if (isAuth) {
+    // Sesión iniciada: distancia desde UTEC
+    renderBadgesFromOrigin(centroCampus, 'de UTEC');
+  } else if ('geolocation' in navigator) {
+    // Usuario anónimo: intentar usar su ubicación
+    navigator.geolocation.getCurrentPosition(function(pos){
+      renderBadgesFromOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 'de tí');
+    }, function(){
+      // Fallback si el usuario niega el permiso: mostramos desde UTEC
+      renderBadgesFromOrigin(centroCampus, 'de UTEC');
+    }, { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 });
+  } else {
+    // Sin geolocalización disponible: usar UTEC
+    renderBadgesFromOrigin(centroCampus, 'de UTEC');
+  }
+
+  // Favoritos: cambio de color y persistencia vía fetch (sin redirigir)
+  try {
+    const FAV_KEY = 'utec_foods_favoritos';
+    const getFavs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; } catch { return []; } };
+    const setFavs = (list) => { try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch {} };
+    const favs = new Set(getFavs().map(String));
+
+    document.querySelectorAll('.fav-btn').forEach(function(btn){
+      const id = btn.getAttribute('data-id');
+      if (id && favs.has(String(id))) {
+        btn.classList.remove('btn-outline-danger');
+        btn.classList.add('btn-danger');
+      }
+      btn.addEventListener('click', function(e){
+        e.preventDefault();
+        const rid = btn.getAttribute('data-id');
+        if (!rid) return;
+        const active = btn.classList.contains('btn-danger');
+        if (active) {
+          btn.classList.remove('btn-danger');
+          btn.classList.add('btn-outline-danger');
+          favs.delete(String(rid));
+        } else {
+          btn.classList.remove('btn-outline-danger');
+          btn.classList.add('btn-danger');
+          favs.add(String(rid));
+        }
+        setFavs(Array.from(favs));
+        if (!active) {
+          try {
+            fetch('/favoritos/add/' + encodeURIComponent(rid), {
+              method: 'GET',
+              credentials: 'same-origin'
+            }).catch(function(){ /* noop: si falla, al menos queda marcado en UI */ });
+          } catch (e) { /* noop */ }
+        }
+      });
+    });
+  } catch (err) { /* noop */ }
+});
+</script>
 </body>
 </html>

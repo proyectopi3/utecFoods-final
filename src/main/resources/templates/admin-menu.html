@@ -32,6 +32,16 @@
                 Lista de Platos
             </div>
             <div class="card-body">
+                <div th:if="${esPiatto}" class="mb-3">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a th:href="@{/admin/menu}" class="btn btn-sm" th:classappend="${categoriaSeleccionada} == null ? 'btn-secondary' : 'btn-outline-secondary'">Todas</a>
+                        <a th:each="cat : ${categorias}"
+                           th:href="@{/admin/menu(categoria=${cat})}"
+                           class="btn btn-sm"
+                           th:text="${cat}"
+                           th:classappend="${categoriaSeleccionada} == ${cat} ? 'btn-secondary' : 'btn-outline-secondary'">CAT</a>
+                    </div>
+                </div>
                 <div th:if="${#lists.isEmpty(platos)}" class="alert alert-info">
                     No hay platos registrados. ¡Añade tu primer plato!
                 </div>

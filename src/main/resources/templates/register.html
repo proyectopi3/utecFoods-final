@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UTEC Foods - Crear cuenta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="/">
+            <img src="/img/utec-foods-logo.svg" alt="UTEC Foods" width="32" height="32" class="me-2">
+            UTEC Foods
+        </a>
+    </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row min-vh-100">
+            <!-- Hero izquierdo -->
+            <div class="col-lg-6 d-none d-lg-flex hero-left align-items-center justify-content-center text-white p-5">
+                <div class="text-center" style="max-width: 480px;">
+                    <div class="mb-4">
+                        <img src="/img/utec-foods-logo.svg" alt="UTEC Foods" width="80" height="80">
+                    </div>
+                    <h1 class="fw-bold mb-3">UTEC FOODS</h1>
+                    <p class="lead mb-2">Explora restaurantes dentro y cerca del campus UTEC</p>
+                    <p class="small opacity-75">Restaurantes dentro del campus y cerca de UTEC</p>
+                </div>
+            </div>
+
+            <!-- Formulario de registro -->
+            <div class="col-lg-6 d-flex align-items-center justify-content-center p-4">
+                <div class="login-card shadow-sm bg-white rounded-4 p-4" style="width: 100%; max-width: 540px;">
+                    <h2 class="text-center mb-3">Crear cuenta</h2>
+                    <p class="text-center text-muted mb-4">Regístrate para comenzar a usar UTEC FOODS</p>
+
+                    <div class="btn-group w-100 mb-4" role="group" aria-label="Tipo de acceso">
+                        <input type="radio" class="btn-check" name="roleToggle" id="toggleUsuario" autocomplete="off" checked>
+                        <label class="btn btn-outline-secondary" id="labelUsuario" for="toggleUsuario">Usuario</label>
+                        <input type="radio" class="btn-check" name="roleToggle" id="toggleRestaurante" autocomplete="off">
+                        <label class="btn btn-outline-secondary" id="labelRestaurante" for="toggleRestaurante">Restaurante</label>
+                    </div>
+
+                    <div th:if="${error}" class="alert alert-danger" th:text="${error}">Error</div>
+                    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}">Cuenta creada</div>
+
+                    <form method="post" th:action="@{/register}">
+                        <div class="mb-3 input-group">
+                            <span class="input-group-text">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
+                            </span>
+                            <input type="text" class="form-control" placeholder="Ingresa tu nombre completo">
+                        </div>
+
+                        <div class="mb-3 input-group">
+                            <span class="input-group-text">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383-5.857 3.514L15 12.118V5.383zM14.8 13H1.2l5.857-3.103L8 10.5l.943-.603L14.8 13zM1 12.118l4.857-3.221L1 5.383v6.735z"/></svg>
+                            </span>
+                            <input type="email" id="email" name="email" class="form-control" placeholder="usuario@utec.edu.pe" required>
+                        </div>
+
+                        <div class="mb-3 input-group">
+                            <span class="input-group-text">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8 1a4 4 0 0 0-4 4v2H3a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-1V5a4 4 0 0 0-4-4zm3 6V5a3 3 0 1 0-6 0v2h6z"/></svg>
+                            </span>
+                            <input type="password" id="regPassword" name="password" class="form-control" placeholder="Contraseña" required>
+                            <button class="btn btn-outline-secondary" type="button" id="toggleRegPassword" aria-label="Mostrar u ocultar contraseña">Mostrar</button>
+                        </div>
+
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <input type="hidden" name="tipoAcceso" id="tipoAcceso" value="usuario" />
+
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-primary">Registrarse</button>
+                        </div>
+                    </form>
+
+                    <div class="separator text-center mb-3"><span>o continúa con</span></div>
+
+                    <div class="d-grid mb-3">
+                        <a class="btn btn-light border" href="/oauth2/authorization/google">
+                            <img src="/img/google-logo.svg" alt="Google" width="20" height="20" class="me-2"> Google
+                        </a>
+                    </div>
+
+                    <div class="text-center">
+                        <span class="text-muted">¿Ya tienes una cuenta?</span>
+                        <a th:href="@{/login}" class="text-decoration-none ms-1">Inicia sesión</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white mt-5 py-3">
+        <div class="container text-center">
+            <p>© 2024 UTEC Foods - Todos los derechos reservados</p>
+        </div>
+    </footer>
+
+    <style>
+        .hero-left {
+            background: linear-gradient(rgba(0, 68, 204, 0.85), rgba(0, 68, 204, 0.85)), url('/img/utec-campus.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .login-card .separator {
+            position: relative;
+        }
+        .login-card .separator::before,
+        .login-card .separator::after {
+            content: "";
+            display: inline-block;
+            width: 30%;
+            height: 1px;
+            background: #ddd;
+            vertical-align: middle;
+            margin: 0 8px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function(){
+            var radioUsuario = document.getElementById('toggleUsuario');
+            var radioRest = document.getElementById('toggleRestaurante');
+            var hiddenTipo = document.getElementById('tipoAcceso');
+            var labelUsuario = document.getElementById('labelUsuario');
+            var labelRest = document.getElementById('labelRestaurante');
+            function updateUI(){
+                var isUsuario = radioUsuario && radioUsuario.checked;
+                if (hiddenTipo) hiddenTipo.value = isUsuario ? 'usuario' : 'restaurante';
+                if (labelUsuario && labelRest) {
+                    if (isUsuario) {
+                        labelUsuario.classList.add('btn-outline-secondary');
+                        labelUsuario.classList.remove('btn-secondary');
+                        labelRest.classList.add('btn-outline-secondary');
+                        labelRest.classList.remove('btn-secondary');
+                    } else {
+                        labelRest.classList.add('btn-secondary');
+                        labelRest.classList.remove('btn-outline-secondary');
+                        labelUsuario.classList.add('btn-outline-secondary');
+                        labelUsuario.classList.remove('btn-secondary');
+                    }
+                }
+                var emailInput = document.getElementById('email');
+                if (emailInput) {
+                    if (isUsuario) {
+                        emailInput.placeholder = 'usuario@utec.edu.pe';
+                        emailInput.setAttribute('pattern', '^[A-Za-z0-9._%+-]+@utec\\.edu\\.pe$');
+                        emailInput.setAttribute('title', 'Usa tu correo UTEC (…@utec.edu.pe)');
+                    } else {
+                        emailInput.placeholder = 'admin@tu-restaurante.com';
+                        emailInput.removeAttribute('pattern');
+                        emailInput.removeAttribute('title');
+                    }
+                }
+            }
+            if (radioUsuario && radioRest) {
+                radioUsuario.addEventListener('change', updateUI);
+                radioRest.addEventListener('change', updateUI);
+                updateUI();
+            }
+        })();
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var regPwdInput = document.getElementById('regPassword');
+            var toggleBtn = document.getElementById('toggleRegPassword');
+            if (regPwdInput && toggleBtn) {
+                toggleBtn.addEventListener('click', function () {
+                    var isPassword = regPwdInput.type === 'password';
+                    regPwdInput.type = isPassword ? 'text' : 'password';
+                    toggleBtn.textContent = isPassword ? 'Ocultar' : 'Mostrar';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

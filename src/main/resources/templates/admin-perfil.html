@@ -35,9 +35,54 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="horarioAtencion" class="form-label">Horario de Atención</label>
-                        <input type="text" id="horarioAtencion" class="form-control" th:field="*{horarioAtencion}">
+                        <label class="form-label">Horario de Atención</label>
+                        <input type="hidden" id="horarioAtencion" th:field="*{horarioAtencion}">
+                        <div id="horarioPreview" class="form-text text-secondary"></div>
+                        <div id="horarioError" class="form-text text-danger"></div>
+                        <div class="card mt-2">
+                            <div class="card-header bg-light">Editor de Horarios (4 campos)</div>
+                            <div class="card-body">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-6 col-md-3">
+                                        <label for="diaDesde" class="form-label">Día desde</label>
+                                        <select id="diaDesde" class="form-select">
+                                            <option value="L">Lunes</option>
+                                            <option value="M">Martes</option>
+                                            <option value="X">Miércoles</option>
+                                            <option value="J">Jueves</option>
+                                            <option value="V">Viernes</option>
+                                            <option value="S">Sábado</option>
+                                            <option value="D">Domingo</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label for="diaHasta" class="form-label">Día hasta</label>
+                                        <select id="diaHasta" class="form-select">
+                                            <option value="L">Lunes</option>
+                                            <option value="M">Martes</option>
+                                            <option value="X">Miércoles</option>
+                                            <option value="J">Jueves</option>
+                                            <option value="V">Viernes</option>
+                                            <option value="S">Sábado</option>
+                                            <option value="D">Domingo</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label for="horaInicio" class="form-label">Hora inicio</label>
+                                        <input type="time" id="horaInicio" class="form-control">
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label for="horaFin" class="form-label">Hora fin</label>
+                                        <input type="time" id="horaFin" class="form-control">
+                                    </div>
+                                    <div class="col-12 col-md-auto">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="btnAplicarRango">Aplicar</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -62,5 +107,63 @@
     <div th:replace="fragments/footer :: footer"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (function(){
+        var orden = ['L','M','X','J','V','S','D'];
+        function toMinutes(hhmm){
+            if(!hhmm) return null;
+            var parts = hhmm.split(':');
+            return parseInt(parts[0]||'0',10)*60 + parseInt(parts[1]||'0',10);
+        }
+        function composeRango(){
+            var d1 = document.getElementById('diaDesde').value;
+            var d2 = document.getElementById('diaHasta').value;
+            var i = document.getElementById('horaInicio').value;
+            var f = document.getElementById('horaFin').value;
+            if(!d1 || !d2 || !i || !f) return '';
+            var nombres = {L:'Lunes', M:'Martes', X:'Miércoles', J:'Jueves', V:'Viernes', S:'Sábado', D:'Domingo'};
+            var idx1 = orden.indexOf(d1), idx2 = orden.indexOf(d2);
+            var rango;
+            if(idx1 === -1 || idx2 === -1){ rango = nombres[d1] + ' a ' + nombres[d2]; }
+            else if(idx1 === idx2){ rango = nombres[d1]; }
+            else if(idx1 < idx2){ rango = nombres[d1] + ' a ' + nombres[d2]; }
+            else { rango = nombres[d2] + ' a ' + nombres[d1]; }
+            // Formato 24 horas directo
+            return rango + ' ' + i + ' - ' + f;
+        }
+        function validateTimes(){
+            var i = document.getElementById('horaInicio');
+            var f = document.getElementById('horaFin');
+            var mi = toMinutes(i.value);
+            var mf = toMinutes(f.value);
+            var errorEl = document.getElementById('horarioError');
+            var btn = document.getElementById('btnAplicarRango');
+            // Impedir fin < inicio (permitimos igual)
+            var invalid = (mi!=null && mf!=null && mf < mi);
+            if(invalid){
+                errorEl.textContent = 'Hora fin no puede ser menor que la hora inicio.';
+                i.classList.add('is-invalid');
+                f.classList.add('is-invalid');
+                btn.disabled = true;
+            } else {
+                errorEl.textContent = '';
+                i.classList.remove('is-invalid');
+                f.classList.remove('is-invalid');
+                btn.disabled = false;
+            }
+            return !invalid;
+        }
+        function sync(){
+            var ok = validateTimes();
+            var txt = ok ? composeRango() : '';
+            var input = document.getElementById('horarioAtencion');
+            if(txt) input.value = txt;
+            document.getElementById('horarioPreview').textContent = txt? ('Vista previa: '+txt) : '';
+        }
+        document.getElementById('btnAplicarRango').addEventListener('click', sync);
+        ['diaDesde','diaHasta','horaInicio','horaFin'].forEach(function(id){ var el = document.getElementById(id); el && el.addEventListener('change', sync); });
+        try { sync(); } catch(e) {}
+    })();
+    </script>
 </body>
 </html>
